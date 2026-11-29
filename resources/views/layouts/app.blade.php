@@ -237,55 +237,57 @@
     </footer>
     </div>{{-- /.aura-shell --}}
 
-    <!-- Centered Welcome Notice Modal -->
-    <div id="auraWelcomePopup"
-         onclick="if (event.target === this) closeAuraPopup()"
-         style="display: none;"
-         class="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-        <div class="on-dark relative w-full max-w-md overflow-hidden rounded-3xl border border-orange-500/35 bg-[#12121a]/95 p-5 text-slate-200 shadow-2xl shadow-black/90 backdrop-blur-xl sm:p-6">
-            <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400"></div>
+    @if(request()->routeIs('home'))
+        <!-- Centered Welcome Notice Modal (Shows immediately on Home page load) -->
+        <div id="auraWelcomePopup"
+             onclick="if (event.target === this) closeAuraPopup()"
+             style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px); padding: 1rem;">
+            <div class="on-dark relative w-full overflow-hidden rounded-3xl border border-orange-500/35 bg-[#12121a] p-5 text-slate-200 shadow-2xl shadow-black/90"
+                 style="max-width: 26rem; width: 100%;">
+                <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400"></div>
 
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-orange-500"></span>
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-orange-400">AuraCinema දැනුම්දීමයි</span>
-                </div>
-                <button type="button" onclick="closeAuraPopup()" aria-label="Close"
-                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-slate-300 transition hover:bg-orange-500 hover:text-white">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div class="mt-4 space-y-2.5">
-                {{-- Message 1: Brave Browser Notice --}}
-                <div class="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-sm leading-relaxed text-slate-200">
-                    <i class="fa-solid fa-shield-halved mt-1 shrink-0 text-emerald-400"></i>
-                    <p>
-                        <span class="font-bold text-amber-300">Brave Browser</span> එක use කරන්න Ads නැතුව බලන්න <span class="font-bold text-emerald-400">(අනිවාර්යයෙන්)</span>.
-                    </p>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-orange-500"></span>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-orange-400">AuraCinema දැනුම්දීමයි</span>
+                    </div>
+                    <button type="button" onclick="closeAuraPopup()" aria-label="Close"
+                            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-slate-300 transition hover:bg-orange-500 hover:text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
                 </div>
 
-                {{-- Message 2: Watch Now Sinhala Sub Notice --}}
-                <div class="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-sm leading-relaxed text-slate-200">
-                    <i class="fa-solid fa-closed-captioning mt-1 shrink-0 text-purple-400"></i>
-                    <p>
-                        <span class="font-bold text-amber-300">Watch now</span> player එකෙන් සිංහල sub එක්කම බලන්න පුළුවන්.
-                    </p>
-                </div>
-            </div>
+                <div class="mt-4 space-y-2.5">
+                    {{-- Message 1: Brave Browser Notice --}}
+                    <div class="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-sm leading-relaxed text-slate-200">
+                        <i class="fa-solid fa-shield-halved mt-1 shrink-0 text-emerald-400"></i>
+                        <p>
+                            <span class="font-bold text-amber-300">Brave Browser</span> එක use කරන්න Ads නැතුව බලන්න <span class="font-bold text-emerald-400">(අනිවාර්යයෙන්)</span>.
+                        </p>
+                    </div>
 
-            <div class="mt-4 flex items-center gap-2.5">
-                <button type="button" onclick="goToWatchWithSub()"
-                        class="flex-1 rounded-xl bg-emerald-500 py-2.5 text-center text-xs font-bold text-zinc-950 transition hover:bg-emerald-400">
-                    <i class="fa-solid fa-closed-captioning mr-1"></i> Watch with sub
-                </button>
-                <button type="button" onclick="closeAuraPopup()"
-                        class="flex-1 rounded-xl bg-orange-500 py-2.5 text-center text-xs font-bold text-white transition hover:bg-orange-400">
-                    හරි, තේරුණා
-                </button>
+                    {{-- Message 2: Watch Now Sinhala Sub Notice --}}
+                    <div class="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-sm leading-relaxed text-slate-200">
+                        <i class="fa-solid fa-closed-captioning mt-1 shrink-0 text-purple-400"></i>
+                        <p>
+                            <span class="font-bold text-amber-300">Watch now</span> player එකෙන් සිංහල sub එක්කම බලන්න පුළුවන්.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-4 flex items-center gap-2.5">
+                    <button type="button" onclick="goToWatchWithSub()"
+                            class="flex-1 rounded-xl bg-emerald-500 py-2.5 text-center text-xs font-bold text-zinc-950 transition hover:bg-emerald-400">
+                        <i class="fa-solid fa-closed-captioning mr-1"></i> Watch with sub
+                    </button>
+                    <button type="button" onclick="closeAuraPopup()"
+                            class="flex-1 rounded-xl bg-orange-500 py-2.5 text-center text-xs font-bold text-white transition hover:bg-orange-400">
+                        හරි, තේරුණා
+                    </button>
+                </div>
             </div>
         </div>
-    </div>
+    @endif
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
