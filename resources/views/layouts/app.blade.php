@@ -253,17 +253,21 @@
             </button>
         </div>
 
-        <div class="mt-2.5 space-y-2 text-xs leading-relaxed">
-            <div class="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-                <i class="fa-solid fa-closed-captioning mt-0.5 text-orange-400"></i>
-                <p>ඔයාලට <span class="font-bold text-amber-300">Watch now</span> කියන එකෙන් සිංහල subtitle එක්කම බලන්න පුළුවන්.</p>
+        {{-- Message 1: Brave Browser Notice --}}
+            <div class="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-sm leading-relaxed text-slate-200">
+                <i class="fa-solid fa-shield-halved mt-1 shrink-0 text-emerald-400"></i>
+                <p>
+                    <span class="font-bold text-amber-300">Brave Browser</span> එක use කරන්න Ads නැතුව බලන්න <span class="font-bold text-emerald-400">(අනිවාර්යයෙන්)</span>.
+                </p>
             </div>
 
-            <div class="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-                <i class="fa-solid fa-gear mt-0.5 text-emerald-400"></i>
-                <p>Watch now player එකේ <span class="font-bold text-white">Settings</span> වලට ගිහින් <span class="font-bold text-emerald-400">Captions &rarr; Singhalese</span> දාගන්න.</p>
+            {{-- Message 2: Watch Now Sinhala Sub Notice --}}
+            <div class="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-sm leading-relaxed text-slate-200">
+                <i class="fa-solid fa-closed-captioning mt-1 shrink-0 text-purple-400"></i>
+                <p>
+                    <span class="font-bold text-amber-300">Watch now</span> player එකෙන් සිංහල sub එක්කම බලන්න පුළුවන්.
+                </p>
             </div>
-        </div>
 
         <div class="mt-3 flex items-center gap-2">
             <button type="button" onclick="goToWatchWithSub()"
