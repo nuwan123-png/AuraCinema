@@ -153,27 +153,38 @@
 
     <div class="relative isolate mb-10 max-w-5xl overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-xl shadow-black/30">
         {{-- Banner: a blurred copy of the poster + Ad-Free Browser Notice --}}
-        <div class="relative min-h-[10rem] overflow-hidden sm:h-40 sm:min-h-0">
+        <div class="relative min-h-[12rem] overflow-hidden sm:h-40 sm:min-h-0">
             @if($movie->image)
                 <img src="{{ $movie->poster_url }}" alt="" aria-hidden="true" width="48" height="72" loading="lazy" decoding="async"
                      class="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-50 blur-2xl">
             @endif
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/35 to-transparent"></div>
 
-            {{-- Prominent Sinhala Ad-Free Browser Notice --}}
-            <div class="relative z-10 flex h-full items-start justify-center px-4 pb-20 pt-4 sm:items-center sm:justify-start sm:pb-4 sm:pl-48 sm:pr-6">
-                <div class="flex w-full max-w-2xl items-center gap-3.5 rounded-2xl border border-orange-400/25 bg-black/45 px-4 py-3 text-left shadow-lg shadow-black/30 backdrop-blur-md sm:px-5 sm:py-3.5">
-                    <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500/25 to-amber-500/15 text-lg text-orange-400 ring-1 ring-orange-400/35 sm:h-11 sm:w-11 sm:text-xl">
-                        <i class="fa-solid fa-shield-halved"></i>
+            {{-- Prominent Sinhala Ad-Free Browser Notice + Smart Download Button --}}
+            <div class="relative z-10 flex h-full items-start justify-center px-4 pb-24 pt-4 sm:items-center sm:justify-start sm:pb-4 sm:pl-48 sm:pr-6">
+                <div class="flex w-full max-w-3xl flex-col gap-3 rounded-2xl border border-orange-400/25 bg-black/45 px-4 py-3 text-left shadow-lg shadow-black/30 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
+                    <div class="flex min-w-0 items-center gap-3.5">
+                        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500/25 to-amber-500/15 text-lg text-orange-400 ring-1 ring-orange-400/35 sm:h-11 sm:w-11 sm:text-xl">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-extrabold leading-snug tracking-tight text-white sm:text-base md:text-lg">
+                                Ads නැතුව බලන්න <span class="text-orange-400">Brave Browser</span> හෝ <span class="text-amber-300">AdBlock Browser</span> එකක් භාවිතා කරන්න
+                            </p>
+                            <p class="mt-0.5 text-[11px] font-medium text-slate-300/90 sm:text-xs">
+                                කිසිදු Ad බාධාවකින් තොරව පහසුවෙන් චිත්‍රපට නැරඹීම සඳහා නිර්දේශිතයි.
+                            </p>
+                        </div>
                     </div>
-                    <div class="min-w-0">
-                        <p class="text-sm font-extrabold leading-snug tracking-tight text-white sm:text-lg md:text-xl">
-                            Ads නැතුව බලන්න <span class="text-orange-400">Brave Browser</span> හෝ <span class="text-amber-300">AdBlock Browser</span> එකක් භාවිතා කරන්න
-                        </p>
-                        <p class="mt-0.5 text-[11px] font-medium text-slate-300/90 sm:text-xs">
-                            කිසිදු Ad බාධාවකින් තොරව පහසුවෙන් චිත්‍රපට නැරඹීම සඳහා නිර්දේශිතයි.
-                        </p>
-                    </div>
+
+                    <a id="auraBannerBraveDl"
+                       href="https://brave.com/download/"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-md shadow-orange-500/25 transition hover:from-orange-400 hover:to-amber-400">
+                        <i class="fa-solid fa-download text-[11px]"></i>
+                        <span>Get Brave</span>
+                    </a>
                 </div>
             </div>
         </div>
@@ -1104,6 +1115,66 @@
                 </button>
             </div>
         </dialog>
+
+        {{-- Banner: a blurred copy of the poster + Ad-Free Browser Notice --}}
+        <div class="relative min-h-[12rem] overflow-hidden sm:h-40 sm:min-h-0">
+            @if($movie->image)
+                <img src="{{ $movie->poster_url }}" alt="" aria-hidden="true" width="48" height="72" loading="lazy" decoding="async"
+                     class="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-50 blur-2xl">
+            @endif
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/35 to-transparent"></div>
+
+            {{-- Prominent Sinhala Ad-Free Browser Notice + Smart Download Button --}}
+            <div class="relative z-10 flex h-full items-start justify-center px-4 pb-24 pt-4 sm:items-center sm:justify-start sm:pb-4 sm:pl-48 sm:pr-6">
+                <div class="flex w-full max-w-3xl flex-col gap-3 rounded-2xl border border-orange-400/25 bg-black/45 px-4 py-3 text-left shadow-lg shadow-black/30 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
+                    <div class="flex min-w-0 items-center gap-3.5">
+                        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500/25 to-amber-500/15 text-lg text-orange-400 ring-1 ring-orange-400/35 sm:h-11 sm:w-11 sm:text-xl">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-extrabold leading-snug tracking-tight text-white sm:text-base md:text-lg">
+                                Ads නැතුව බලන්න <span class="text-orange-400">Brave Browser</span> හෝ <span class="text-amber-300">AdBlock Browser</span> එකක් භාවිතා කරන්න
+                            </p>
+                            <p class="mt-0.5 text-[11px] font-medium text-slate-300/90 sm:text-xs">
+                                කිසිදු Ad බාධාවකින් තොරව පහසුවෙන් චිත්‍රපට නැරඹීම සඳහා නිර්දේශිතයි.
+                            </p>
+                        </div>
+                    </div>
+
+                    <a id="auraBannerBraveDl"
+                       href="https://brave.com/download/"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-md shadow-orange-500/25 transition hover:from-orange-400 hover:to-amber-400">
+                        <i class="fa-solid fa-download text-[11px]"></i>
+                        <span>Get Brave</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', async () => {
+                const dlBtn = document.getElementById('auraBannerBraveDl');
+                if (!dlBtn) return;
+
+                try {
+                    if (navigator.brave && await navigator.brave.isBrave()) {
+                        dlBtn.style.display = 'none';
+                        return;
+                    }
+                } catch (_) {}
+
+                const ua = navigator.userAgent || '';
+                if (/Android/i.test(ua)) {
+                    dlBtn.href = 'https://play.google.com/store/apps/details?id=com.brave.browser';
+                } else if (/iPhone|iPad|iPod/i.test(ua)) {
+                    dlBtn.href = 'https://apps.apple.com/app/brave-private-web-browser/id1052879175';
+                } else {
+                    dlBtn.href = 'https://brave.com/download/';
+                }
+            });
+        </script>
 
         <script>
             let auraShieldEnabled = false;
