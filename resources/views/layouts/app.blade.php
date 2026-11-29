@@ -237,8 +237,8 @@
     </footer>
     </div>{{-- /.aura-shell --}}
 
-    @if(request()->routeIs('home'))
-        <!-- Centered Welcome Notice Modal (Shows immediately on Home page load) -->
+@if(request()->routeIs('home'))
+        <!-- Centered Welcome Notice Modal -->
         <div id="auraWelcomePopup"
              onclick="if (event.target === this) closeAuraPopup()"
              style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px); padding: 1rem;">
@@ -252,7 +252,7 @@
                         <span class="text-xs font-extrabold uppercase tracking-wider text-orange-400">AuraCinema දැනුම්දීමයි</span>
                     </div>
                     <button type="button" onclick="closeAuraPopup()" aria-label="Close"
-                            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-slate-300 transition hover:bg-orange-500 hover:text-white">
+                            class="cursor-pointer flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-slate-300 transition hover:bg-orange-500 hover:text-white">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
@@ -277,11 +277,11 @@
 
                 <div class="mt-4 flex items-center gap-2.5">
                     <button type="button" onclick="goToWatchWithSub()"
-                            class="flex-1 rounded-xl bg-emerald-500 py-2.5 text-center text-xs font-bold text-zinc-950 transition hover:bg-emerald-400">
+                            class="cursor-pointer flex-1 rounded-xl bg-emerald-500 py-2.5 text-center text-xs font-bold text-zinc-950 transition hover:bg-emerald-400">
                         <i class="fa-solid fa-closed-captioning mr-1"></i> Watch with sub
                     </button>
                     <button type="button" onclick="closeAuraPopup()"
-                            class="flex-1 rounded-xl bg-orange-500 py-2.5 text-center text-xs font-bold text-white transition hover:bg-orange-400">
+                            class="cursor-pointer flex-1 rounded-xl bg-orange-500 py-2.5 text-center text-xs font-bold text-white transition hover:bg-orange-400">
                         හරි, තේරුණා
                     </button>
                 </div>
@@ -290,18 +290,11 @@
     @endif
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const popup = document.getElementById('auraWelcomePopup');
-            if (popup && !sessionStorage.getItem('aura_welcome_seen')) {
-                popup.classList.remove('hidden');
-            }
-        });
-
         function closeAuraPopup() {
             const popup = document.getElementById('auraWelcomePopup');
             if (popup) {
-                popup.classList.add('hidden');
-                sessionStorage.setItem('aura_welcome_seen', '1');
+                popup.style.display = 'none';
+                popup.remove();
             }
         }
 
@@ -314,7 +307,6 @@
                 window.location.href = "{{ route('home') }}#watch-with-sub-section";
             }
         }
-
 
         // ---- Theme + sidebar (state saved in localStorage; the head script restores it before paint) ----
         (function () {
@@ -343,8 +335,16 @@
                 save('aura_sidebar', next);
             });
 
-            var closeDrawer = function () { root.classList.remove('sb-open'); document.getElementById('sbOverlay').classList.add('hidden'); };
-            var openDrawer = function () { root.classList.add('sb-open'); document.getElementById('sbOverlay').classList.remove('hidden'); };
+            var closeDrawer = function () {
+                root.classList.remove('sb-open');
+                var ov = document.getElementById('sbOverlay');
+                if (ov) ov.classList.add('hidden');
+            };
+            var openDrawer = function () {
+                root.classList.add('sb-open');
+                var ov = document.getElementById('sbOverlay');
+                if (ov) ov.classList.remove('hidden');
+            };
             document.querySelectorAll('[data-sb-open]').forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     openDrawer();
@@ -352,7 +352,12 @@
                 });
             });
             document.querySelectorAll('[data-sb-close]').forEach(function (el) { el.addEventListener('click', closeDrawer); });
-            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    closeDrawer();
+                    closeAuraPopup();
+                }
+            });
 
             // Collapsed (icons only): the search icon re-opens the full sidebar and focuses the box.
             var searchToggle = document.querySelector('[data-sb-search-toggle]');
