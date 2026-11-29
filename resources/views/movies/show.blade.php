@@ -604,23 +604,8 @@
 
             <div class="mx-auto mb-3 w-full max-w-4xl">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <h2 class="text-base font-bold" id="watch-title">Watch now</h2>
-                        <span id="auraBraveActiveBadge"
-                              class="hidden inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                            <i class="fa-solid fa-shield-halved"></i> Brave Ad-Free Active
-                        </span>
-                    </div>
+                    <h2 class="text-base font-bold" id="watch-title">Watch now</h2>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" id="auraOpenBraveBtn" onclick="openAuraInBrave()"
-                                class="hidden inline-flex items-center gap-1.5 rounded-full border border-orange-500/50 bg-orange-500/20 px-3 py-1 text-xs font-bold text-orange-300 transition hover:bg-orange-500 hover:text-white">
-                            <i class="fa-solid fa-shield-halved"></i> Ad-Free in Brave
-                        </button>
-                        <button type="button" id="auraAdShieldBtn" onclick="toggleAuraAdShield()"
-                                class="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300 transition hover:bg-sky-500 hover:text-white">
-                            <i class="fa-solid fa-shield-halved"></i>
-                            <span id="auraAdShieldText">Ad Shield: OFF</span>
-                        </button>
                         <button type="button" data-fullscreen-btn
                                 class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/15 hover:text-white"
                                 aria-label="Open the player in fullscreen">
@@ -632,8 +617,8 @@
                         </button>
                     </div>
                 </div>
-                <p id="auraAdNoticeText" class="mt-1.5 text-xs font-semibold leading-relaxed text-emerald-400 sm:text-sm">
-                    සිදුවන අපහසුතාවයට කනගාටුයි, ads ටිකක් යනවා close කරලා බලන්න. Ads නැතුව බලන්න <span class="text-orange-300">Brave Browser</span> හෝ <span class="text-sky-300">AuraCinema App</span> එක භාවිතා කරන්න.
+                <p class="mt-1.5 text-xs font-semibold leading-relaxed text-emerald-400 sm:text-sm">
+                    සිදුවන අපහසුතාවයට කනගාටුයි, ads ටිකක් යනවා close කරලා බලන්න.
                 </p>
             </div>
 
