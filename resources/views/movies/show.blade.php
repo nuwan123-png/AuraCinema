@@ -587,8 +587,18 @@
 
             <div class="mx-auto mb-3 w-full max-w-4xl">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-base font-bold" id="watch-title">Watch now</h2>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base font-bold" id="watch-title">Watch now</h2>
+                        <span id="auraBraveActiveBadge"
+                              class="hidden inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                            <i class="fa-solid fa-shield-halved"></i> Brave Ad-Free Active
+                        </span>
+                    </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="auraOpenBraveBtn" onclick="openAuraInBrave()"
+                                class="hidden inline-flex items-center gap-1.5 rounded-full border border-orange-500/50 bg-orange-500/20 px-3 py-1 text-xs font-bold text-orange-300 transition hover:bg-orange-500 hover:text-white">
+                            <i class="fa-solid fa-shield-halved"></i> Ad-Free in Brave
+                        </button>
                         <button type="button" id="auraAdShieldBtn" onclick="toggleAuraAdShield()"
                                 class="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300 transition hover:bg-sky-500 hover:text-white">
                             <i class="fa-solid fa-shield-halved"></i>
@@ -605,8 +615,8 @@
                         </button>
                     </div>
                 </div>
-                <p class="mt-1.5 text-xs font-semibold leading-relaxed text-emerald-400 sm:text-sm">
-                    සිදුවන අපහසුතාවයට කනගාටුයි, ads ටිකක් යනවා close කරලා බලන්න, අපි ads ගොඩක් block කරලා තියෙන්නේ.
+                <p id="auraAdNoticeText" class="mt-1.5 text-xs font-semibold leading-relaxed text-emerald-400 sm:text-sm">
+                    සිදුවන අපහසුතාවයට කනගාටුයි, ads ටිකක් යනවා close කරලා බලන්න. Ads නැතුව බලන්න <span class="text-orange-300">Brave Browser</span> හෝ <span class="text-sky-300">AuraCinema App</span> එක භාවිතා කරන්න.
                 </p>
             </div>
 
@@ -1098,6 +1108,7 @@
             let auraShowLoaderFn = null;
             let auraHideLoaderFn = null;
             let auraPlayClickTriggered = false;
+            let auraCurrentEpisodeId = 0;
 
             function sanitizeStreamtapeEmbedUrl(url) {
                 if (!url) return url;
@@ -1105,6 +1116,70 @@
                     /(https?:\/\/(?:www\.)?(?:streamtape\.[a-z]+|stape\.[a-z]+|strcloud\.[a-z]+))\/v\//i,
                     '$1/e/'
                 );
+            }
+
+            function openAuraInBrave() {
+                const isAndroid = /Android/i.test(navigator.userAgent);
+                const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+                const epQuery = auraCurrentEpisodeId > 0 ? `&ep=${auraCurrentEpisodeId}` : '';
+                const pathWithQuery = `${window.location.pathname}?watch=1${epQuery}`;
+                const targetUrl = `${window.location.origin}${pathWithQuery}`;
+
+                if (isAndroid) {
+                    const hostAndPath = `${window.location.host}${pathWithQuery}`;
+                    const playStoreFallback = encodeURIComponent(
+                        'https://play.google.com/store/apps/details?id=com.brave.browser'
+                    );
+                    window.location.href =
+                        `intent://${hostAndPath}#Intent;scheme=https;package=com.brave.browser;S.browser_fallback_url=${playStoreFallback};end`;
+                    return;
+                }
+
+                if (isIOS) {
+                    window.location.href = `brave://open-url?url=${encodeURIComponent(targetUrl)}`;
+                }
+            }
+
+            async function initBraveAdFreeMode() {
+                const braveBtn = document.getElementById('auraOpenBraveBtn');
+                const braveBadge = document.getElementById('auraBraveActiveBadge');
+                const adNotice = document.getElementById('auraAdNoticeText');
+                const isAndroid = /Android/i.test(navigator.userAgent);
+                const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+                let isAlreadyBrave = false;
+                try {
+                    isAlreadyBrave = Boolean(navigator.brave && await navigator.brave.isBrave());
+                } catch (_) {}
+
+                if (isAlreadyBrave) {
+                    braveBtn?.classList.add('hidden');
+                    braveBadge?.classList.remove('hidden');
+                    if (adNotice) {
+                        adNotice.textContent = 'Brave Browser Ad-Free Mode සක්‍රියයි. Ads බාධාවකින් තොරව නරඹන්න!';
+                    }
+                } else if (braveBtn && (isAndroid || isIOS)) {
+                    braveBtn.classList.remove('hidden');
+                }
+
+                // Brave walin ?watch=1 ekka open wunama player ekata auto-scroll wela load we
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('watch') === '1') {
+                    const epParam = params.get('ep');
+                    const watchSection = document.getElementById('watch');
+                    watchSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                    setTimeout(() => {
+                        if (epParam) {
+                            const epBtn = document.querySelector(`[data-episode-btn][data-episode="${epParam}"]`);
+                            if (epBtn) {
+                                epBtn.click();
+                                return;
+                            }
+                        }
+                        document.querySelector('[data-embed-load]')?.click();
+                    }, 350);
+                }
             }
 
             function applyPlayerAdShield(iframe) {
@@ -1294,7 +1369,6 @@
                 }
 
                 // 3. Watch Now, Episodes & Continue Watching Two-Way Sync (Website -> Mobile App)
-                let currentEpisodeId = 0;
                 let isPlayingStarted = false;
                 let watchedSeconds = {{ (int) request()->query('t', 0) }};
 
@@ -1312,14 +1386,17 @@
                         isPlayingStarted = true;
                         auraPlayClickTriggered = false;
                         const epNum = parseInt(btn.dataset.episode || '', 10);
-                        currentEpisodeId = !Number.isNaN(epNum) ? epNum : (idx + 1);
-                        currentTitle = btn.dataset.embedTitle || `${baseTitle} - Episode ${currentEpisodeId}`;
+                        auraCurrentEpisodeId = !Number.isNaN(epNum) ? epNum : (idx + 1);
+                        currentTitle = btn.dataset.embedTitle || `${baseTitle} - Episode ${auraCurrentEpisodeId}`;
                         watchedSeconds = 0;
                         if (typeof auraShowLoaderFn === 'function') {
                             auraShowLoaderFn(currentTitle, 2600);
                         }
                     });
                 });
+
+                // 4. Brave Ad-Free Button & ?watch=1 Auto-Load Initialize kirima
+                initBraveAdFreeMode();
 
                 @if(auth()->check() && \Illuminate\Support\Facades\Route::has('user.history.store'))
                 const historyEndpoint = "{{ route('user.history.store') }}";
@@ -1338,7 +1415,7 @@
                             },
                             body: JSON.stringify({
                                 movie_id: {{ (int) $movie->id }},
-                                episode_id: currentEpisodeId,
+                                episode_id: auraCurrentEpisodeId,
                                 title: currentTitle,
                                 poster_url: @json($movie->poster_url ?? ''),
                                 type: @json($movie->type ?? 'movie'),
