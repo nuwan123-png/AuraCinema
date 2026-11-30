@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
 Route::middleware(['throttle:60,1', 'admin'])->group(function () {
     Route::get('/admin/stats', [StatsController::class, 'index'])->name('admin.stats');
     Route::get('/admin/incomplete', [MovieController::class, 'incomplete'])->name('movies.incomplete');
+    Route::post('/movies/{movie}/toggle-hide', [MovieController::class, 'toggleHide'])->name('movies.toggleHide');
     Route::resource('movies', MovieController::class)->except(['index', 'show']);
     Route::get('/requests', [RequestController::class, 'index'])->name('requests.index');
     Route::delete('/requests/{movieRequest}', [RequestController::class, 'destroy'])->name('requests.destroy');
@@ -38,8 +39,6 @@ Route::middleware('track')->group(function () {
     Route::get('/suggestions', [MovieController::class, 'suggestions'])->name('suggestions');
     Route::get('/request', [RequestController::class, 'create'])->name('request.create');
     Route::resource('movies', MovieController::class)->only(['index', 'show']);
-
-    
 });
 
 // Website User Login / Register / Profile
@@ -61,6 +60,7 @@ Route::get('/api/v1/movies/{movie}', [MovieController::class, 'apiShow'])->middl
 // Public Incomplete / Upcoming Trailers endpoint for Mobile App
 Route::get('/api/v1/incomplete', function () {
     $items = Movie::query()
+        ->where('is_hidden', false)
         ->withCount('episodes')
         ->with('episodes:id,movie_id,number,subtitle_url')
         ->latest('id')
@@ -238,6 +238,7 @@ Route::prefix('api/v1')
                     'language',
                     'tags',
                     'watch_with_sub',
+                    'is_hidden',
                     'image',
                 ]),
             ]);
@@ -261,6 +262,7 @@ Route::prefix('api/v1')
                 'description' => ['nullable', 'string', 'max:5000'],
                 'trailer_embed_url' => ['nullable', 'string', 'max:500'],
                 'watch_with_sub' => ['nullable', 'boolean'],
+                'is_hidden' => ['nullable', 'boolean'],
                 'stream_url' => ['nullable', 'string', 'max:500'],
                 'embed_url' => ['nullable', 'string', 'max:500'],
                 'download_480p' => ['nullable', 'string', 'max:500'],
@@ -286,6 +288,7 @@ Route::prefix('api/v1')
             $data['year'] = filled($data['year'] ?? null) ? trim($data['year']) : null;
             $data['tags'] = Movie::normalizeTags($data['tags'] ?? '');
             $data['watch_with_sub'] = filter_var($data['watch_with_sub'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $data['is_hidden'] = filter_var($data['is_hidden'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $data['image'] = $imagePath;
 
             if (filled($data['embed_url'] ?? null)) {
@@ -326,6 +329,7 @@ Route::prefix('api/v1')
                 'description' => $movie->description,
                 'trailer_embed_url' => $movie->trailer_embed_url,
                 'watch_with_sub' => (bool) $movie->watch_with_sub,
+                'is_hidden' => (bool) $movie->is_hidden,
                 'stream_url' => $movie->stream_url,
                 'embed_url' => $movie->embed_url,
                 'download_480p' => $movie->download_480p,
@@ -355,6 +359,7 @@ Route::prefix('api/v1')
                 'description' => ['nullable', 'string', 'max:5000'],
                 'trailer_embed_url' => ['nullable', 'string', 'max:500'],
                 'watch_with_sub' => ['nullable', 'boolean'],
+                'is_hidden' => ['nullable', 'boolean'],
                 'stream_url' => ['nullable', 'string', 'max:500'],
                 'embed_url' => ['nullable', 'string', 'max:500'],
                 'download_480p' => ['nullable', 'string', 'max:500'],
@@ -392,6 +397,9 @@ Route::prefix('api/v1')
             if (array_key_exists('watch_with_sub', $data)) {
                 $data['watch_with_sub'] = filter_var($data['watch_with_sub'], FILTER_VALIDATE_BOOLEAN);
             }
+            if (array_key_exists('is_hidden', $data)) {
+                $data['is_hidden'] = filter_var($data['is_hidden'], FILTER_VALIDATE_BOOLEAN);
+            }
             if (array_key_exists('embed_url', $data) && filled($data['embed_url'])) {
                 $data['embed_url'] = EmbedUrl::normalize($data['embed_url']) ?? $data['embed_url'];
             }
@@ -410,6 +418,25 @@ Route::prefix('api/v1')
                 'tags' => $movie->tags,
                 'image' => $movie->image,
                 'poster_url' => $movie->poster_url,
+            ]);
+        });
+
+        // Toggle Hide from Flutter Mobile Admin
+        Route::post('/admin/movies/{movie}/toggle-hide', function (Request $request, Movie $movie) use ($checkAdminToken, $clearDotnetCache) {
+            if (! $checkAdminToken($request)) {
+                return response()->json(['message' => 'Unauthorized'], 401);
+            }
+
+            $movie->update([
+                'is_hidden' => ! (bool) $movie->is_hidden,
+            ]);
+
+            $clearDotnetCache();
+
+            return response()->json([
+                'message' => $movie->is_hidden ? 'Hidden' : 'Visible',
+                'id' => $movie->id,
+                'is_hidden' => (bool) $movie->is_hidden,
             ]);
         });
 

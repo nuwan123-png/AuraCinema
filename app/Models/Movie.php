@@ -33,7 +33,8 @@ class Movie extends Model
         'telegram_url',
         'telegram_added_at',
         'watch_with_sub',
-        'trailer_embed_url'
+        'trailer_embed_url',
+        'is_hidden',
     ];
 
     protected $casts = [
@@ -41,12 +42,19 @@ class Movie extends Model
         'cast_members' => 'array',
         'is_completed' => 'boolean',
         'watch_with_sub' => 'boolean',
+        'is_hidden' => 'boolean',
     ];
 
     /** Episodes of a series, in order (episode 1 first). */
     public function episodes(): HasMany
     {
         return $this->hasMany(Episode::class)->orderBy('number');
+    }
+
+    /** Scope to only include visible movies (not hidden). */   
+    public function scopeVisible($query)
+    {
+    return $query->where('is_hidden', false);
     }
 
     /** Cached result of missingFields() (admin-only helper). */

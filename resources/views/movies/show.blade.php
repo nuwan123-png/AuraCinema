@@ -202,6 +202,11 @@
             <div class="min-w-0 flex-1 pb-1">
                 <h1 class="mb-2 text-2xl font-extrabold tracking-tight sm:text-3xl">{{ $movie->title }}</h1>
                 <p class="flex flex-wrap items-center justify-center gap-1.5 text-xs sm:justify-start">
+                    @if(request()->cookie('aura_admin') && $movie->is_hidden)
+                        <span class="rounded-full bg-amber-500 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-black">
+                            <i class="fa-solid fa-eye-slash"></i> Hidden
+                        </span>
+                    @endif
                     <a href="{{ route('movies.index', ['type' => $movie->type]) }}" class="chip">{{ $movie->type_label }}</a>
                     @if($movie->genre)
                         <a href="{{ route('movies.index', ['genre' => $movie->genre]) }}" class="chip">{{ $movie->genre }}</a>
@@ -328,6 +333,14 @@
                         <a href="{{ route('movies.edit', $movie) }}" class="btn-ghost !px-4 !py-2 !text-xs">
                             <i class="fa-solid fa-pen-to-square text-orange-400"></i> Edit
                         </a>
+                        <form action="{{ route('movies.toggleHide', $movie) }}" method="POST" class="inline-block">
+                            @csrf
+                            <button type="submit"
+                                    class="btn-ghost !px-4 !py-2 !text-xs {{ $movie->is_hidden ? '!border-emerald-500/40 !bg-emerald-500/15 !text-emerald-300 hover:!bg-emerald-500/25' : '!border-amber-500/40 !bg-amber-500/15 !text-amber-300 hover:!bg-amber-500/25' }}">
+                                <i class="fa-solid {{ $movie->is_hidden ? 'fa-eye text-emerald-400' : 'fa-eye-slash text-amber-400' }}"></i>
+                                <span>{{ $movie->is_hidden ? 'Unhide' : 'Hide' }}</span>
+                            </button>
+                        </form>
                     @endif
                 </div>
                 <p class="mt-3 flex items-center gap-1.5 text-xs leading-snug text-slate-400"><i class="fa-brands fa-whatsapp text-emerald-400"></i> මෙම චිත්‍රපටය පිලිබද ගැටලුවක් තිබේනම් කියන්න.</p>
@@ -1503,3 +1516,4 @@
         </script>
     @endif
 @endsection
+```[cite: 29]

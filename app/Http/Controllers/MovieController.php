@@ -7,10 +7,11 @@ use App\Models\Episode;
 use App\Models\Movie;
 use App\Services\MediaOptimizer;
 use App\Support\EmbedUrl;
+use App\Support\MediaStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use App\Support\MediaStore;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -19,6 +20,29 @@ class MovieController extends Controller
     private const MAX_GALLERY = 12;
 
     public function __construct(private MediaOptimizer $media) {}
+
+    private function isAdmin(?Request $request = null): bool
+    {
+        $req = $request ?? request();
+        if (! $req) {
+            return false;
+        }
+
+        if (filled($req->cookie('aura_admin'))) {
+            return true;
+        }
+
+        $adminUser = (string) config('auracinema.admin_user', env('ADMIN_USER', ''));
+        $adminPassHash = (string) config('auracinema.admin_password_hash', env('ADMIN_PASSWORD_HASH', ''));
+        $user = $req->getUser();
+        $pass = $req->getPassword();
+
+        if ($adminUser !== '' && $adminPassHash !== '' && $user !== null && $pass !== null) {
+            return hash_equals($adminUser, $user) && Hash::check($pass, $adminPassHash);
+        }
+
+        return false;
+    }
 
     public function liveSearch(Request $request)
     {
@@ -30,7 +54,9 @@ class MovieController extends Controller
         $like = '%'.addcslashes($q, '%_\\').'%';
         $op = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
 
-        $query = Movie::query()->where(fn ($w) => $w->where('title', $op, $like)->orWhere('tags', $op, $like));
+        $query = Movie::query()
+            ->when(! $this->isAdmin($request), fn ($q) => $q->where('is_hidden', false))
+            ->where(fn ($w) => $w->where('title', $op, $like)->orWhere('tags', $op, $like));
         $total = (clone $query)->count();
 
         $items = $query->orderByRaw('CASE WHEN title '.$op.' ? THEN 0 ELSE 1 END', [addcslashes($q, '%_\\').'%'])
@@ -56,6 +82,7 @@ class MovieController extends Controller
         $year = (int) $request->query('year', 0);
         $rawLanguage = trim((string) $request->query('language', ''));
         $tag = Movie::normalizeTag((string) $request->query('tag', ''));
+        $isAdmin = $this->isAdmin($request);
 
         $type = array_key_exists($type, config('auracinema.types')) ? $type : '';
         $genre = in_array($genre, config('auracinema.genres'), true) ? $genre : '';
@@ -73,7 +100,9 @@ class MovieController extends Controller
         $year = ($year >= 1900 && $year <= 2100) ? $year : 0;
 
         if ($q !== '' || $type !== '' || $genre !== '' || $year !== 0 || $language !== '' || $tag !== '') {
-            $query = Movie::query()->withCount('episodes');
+            $query = Movie::query()
+                ->when(! $isAdmin, fn ($q) => $q->where('is_hidden', false))
+                ->withCount('episodes');
             $op = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
 
             if ($q !== '') {
@@ -112,22 +141,28 @@ class MovieController extends Controller
             ]);
         }
 
-        $recent = Movie::withCount('episodes')->latest()->take(40)->get();
+        $visibleScope = fn ($query) => $query->when(! $isAdmin, fn ($inner) => $inner->where('is_hidden', false));
+
+        $recent = Movie::withCount('episodes')->tap($visibleScope)->latest()->take(40)->get();
 
         return view('movies.index', [
             'heroes' => $recent->filter(fn ($m) => $m->image)->take(5)->values(),
             'latest' => $recent->take(20),
-            'watchWithSub' => Movie::withCount('episodes')->where('watch_with_sub', true)->latest()->take(30)->get(),
+            'watchWithSub' => Movie::withCount('episodes')->tap($visibleScope)->where('watch_with_sub', true)->latest()->take(30)->get(),
             'withTrailers' => $recent->filter(fn ($m) => $m->isIncomplete())->take(20)->values(),
-            'fullMovies' => Movie::withCount('episodes')->latest()->limit(200)->get(),
+            'fullMovies' => Movie::withCount('episodes')->tap($visibleScope)->latest()->limit(200)->get(),
         ]);
     }
 
-    public function suggestions()
+    public function suggestions(Request $request)
     {
         return view('movies.browse', [
             'heading' => 'Suggestions for you',
-            'results' => Movie::withCount('episodes')->inRandomOrder()->limit(24)->get(),
+            'results' => Movie::withCount('episodes')
+                ->when(! $this->isAdmin($request), fn ($q) => $q->where('is_hidden', false))
+                ->inRandomOrder()
+                ->limit(24)
+                ->get(),
         ]);
     }
 
@@ -191,14 +226,36 @@ class MovieController extends Controller
         return view('movies.incomplete', ['movies' => $movies, 'total' => $all->count()]);
     }
 
-    public function show(Movie $movie)
+    public function show(Request $request, Movie $movie)
     {
+        if ($movie->is_hidden && ! $this->isAdmin($request)) {
+            abort(404);
+        }
+
         $movie->load('episodes');
         return view('movies.show', compact('movie'));
     }
 
-    public function apiShow(Movie $movie)
+    public function toggleHide(Movie $movie)
     {
+        $movie->update([
+            'is_hidden' => ! (bool) $movie->is_hidden,
+        ]);
+
+        return back()->with(
+            'success',
+            $movie->is_hidden
+                ? 'Movie hidden from public site.'
+                : 'Movie is now visible on public site.'
+        );
+    }
+
+    public function apiShow(Request $request, Movie $movie)
+    {
+        if ($movie->is_hidden && ! $this->isAdmin($request)) {
+            abort(404);
+        }
+
         $movie->load(['episodes' => fn ($q) => $q->orderBy('number')]);
 
         return response()->json([
@@ -212,6 +269,7 @@ class MovieController extends Controller
             'language' => $movie->language,
             'watch_with_sub' => (bool) $movie->watch_with_sub,
             'is_completed' => (bool) $movie->is_completed,
+            'is_hidden' => (bool) $movie->is_hidden,
             'stream_url' => $movie->stream_url,
             'embed_url' => $movie->embed_url,
             'trailer_url' => $movie->trailer_url,
@@ -252,7 +310,7 @@ class MovieController extends Controller
         return response()->json([
             'data' => $query->limit(100)->get([
                 'id', 'title', 'type', 'genre', 'year', 'language',
-                'tags', 'watch_with_sub', 'image',
+                'tags', 'watch_with_sub', 'is_hidden', 'image',
             ]),
         ]);
     }
@@ -267,6 +325,7 @@ class MovieController extends Controller
             'description' => $movie->description,
             'trailer_embed_url' => $movie->trailer_embed_url,
             'watch_with_sub' => (bool) $movie->watch_with_sub,
+            'is_hidden' => (bool) $movie->is_hidden,
             'stream_url' => $movie->stream_url,
             'embed_url' => $movie->embed_url,
             'download_480p' => $movie->download_480p,
@@ -287,6 +346,7 @@ class MovieController extends Controller
             'description' => ['nullable', 'string', 'max:5000'],
             'trailer_embed_url' => ['nullable', 'string', 'max:500'],
             'watch_with_sub' => ['nullable', 'boolean'],
+            'is_hidden' => ['nullable', 'boolean'],
             'stream_url' => ['nullable', 'string', 'max:500'],
             'embed_url' => ['nullable', 'string', 'max:500'],
             'download_480p' => ['nullable', 'string', 'max:500'],
@@ -504,6 +564,7 @@ class MovieController extends Controller
 
         $data['is_completed'] = ! empty($validated['episodes']) && ! empty($validated['is_completed']);
         $data['watch_with_sub'] = ! empty($validated['watch_with_sub']);
+        $data['is_hidden'] = ! empty($validated['is_hidden']);
         $data['tags'] = Movie::normalizeTags($validated['tags'] ?? null);
         $data['type'] = $validated['type'] ?? $movie?->type ?? 'movie';
 
@@ -567,6 +628,7 @@ class MovieController extends Controller
             'tags' => ['nullable', 'string', 'max:300'],
             'is_completed' => ['nullable', 'boolean'],
             'watch_with_sub' => ['nullable', 'boolean'],
+            'is_hidden' => ['nullable', 'boolean'],
             'episodes' => ['nullable', 'array', 'max:500'],
             'episodes.*.number' => ['required', 'integer', 'between:1,9999'],
             'episodes.*.url' => ['required', 'url:http,https', 'max:500'],

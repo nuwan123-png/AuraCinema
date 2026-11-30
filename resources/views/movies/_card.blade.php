@@ -1,13 +1,15 @@
 {{-- Poster card. Images are lazy-loaded; width/height reserve space so the page does not jump. --}}
 @php
-    $incomplete = request()->cookie('aura_admin') && $movie->isIncomplete();
+    $isAdmin = filled(request()->cookie('aura_admin'));
+    $incomplete = $isAdmin && $movie->isIncomplete();
+    $isHidden = $isAdmin && (bool) $movie->is_hidden;
     $hasTrailer = filled($movie->trailer_url);
     $isUpcomingSection = isset($isUpcoming) && $isUpcoming;
 @endphp
 
 <div class="group relative {{ $class ?? 'w-36 shrink-0 snap-start sm:w-44' }}">
 <a href="{{ route('movies.show', $movie) }}" class="block">
-    <div class="on-dark relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 ring-white/10 transition duration-300 group-hover:z-10 group-hover:-translate-y-1 group-hover:scale-[1.04] group-hover:shadow-[0_14px_34px_-8px_var(--color-orange-500)] group-hover:ring-2 group-hover:ring-orange-400/70">
+    <div class="on-dark relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 {{ $isHidden ? 'ring-amber-400/70 opacity-65' : 'ring-white/10' }} transition duration-300 group-hover:z-10 group-hover:-translate-y-1 group-hover:scale-[1.04] group-hover:shadow-[0_14px_34px_-8px_var(--color-orange-500)] group-hover:ring-2 group-hover:ring-orange-400/70">
         
         @if($movie->image)
             <img src="{{ $movie->poster_url }}" alt="{{ $movie->title }}" width="480" height="720"
@@ -21,6 +23,11 @@
         @endif
 
         <div class="absolute left-1.5 top-1.5 flex flex-col items-start gap-1 z-30">
+            @if($isHidden)
+                <span class="rounded-full bg-amber-500 px-2 py-0.5 text-[9px] font-extrabold tracking-wide text-black shadow">
+                    <i class="fa-solid fa-eye-slash"></i> HIDDEN
+                </span>
+            @endif
             @if($movie->is_completed)
                 <span class="rounded-full bg-sky-500 px-2 py-0.5 text-[9px] font-extrabold tracking-wide text-white shadow">COMPLETED</span>
             @elseif($movie->isNew())
@@ -66,7 +73,6 @@
         {{-- Year and language: Always visible at the bottom (z-40 so it stays above the hover background) --}}
         @php([$cardYear, $cardLang] = [$movie->display_year, $movie->display_language])
         @if($cardYear || $cardLang)
-            {{-- Note: Removed the hover opacity transition (group-hover:opacity-0) so it stays visible --}}
             <div class="pointer-events-none absolute inset-x-0 {{ $incomplete ? 'bottom-8' : 'bottom-0' }} flex items-center gap-1.5 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-2 pb-1.5 pt-8 text-[10px] font-bold text-white z-40">
                 @if($cardYear)<span>{{ $cardYear }}</span>@endif
                 @if($cardYear && $cardLang)<span class="text-white/40">&bull;</span>@endif
@@ -87,6 +93,20 @@
         {{ $movie->title }}
     </p>
 </a>
+
+{{-- Admin quick Hide / Unhide button --}}
+@if($isAdmin)
+    <form action="{{ route('movies.toggleHide', $movie) }}" method="POST" class="mt-1.5">
+        @csrf
+        <button type="submit"
+            class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-2 py-1 text-[10.5px] font-bold transition {{ $movie->is_hidden
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                : 'border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25' }}">
+            <i class="fa-solid {{ $movie->is_hidden ? 'fa-eye' : 'fa-eye-slash' }}"></i>
+            <span>{{ $movie->is_hidden ? 'Unhide' : 'Hide' }}</span>
+        </button>
+    </form>
+@endif
 
 {{-- Quick trailer: Show this if a trailer exists --}}
 @if($hasTrailer)
