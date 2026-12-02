@@ -11,6 +11,7 @@ Route::prefix('v1')->group(function () {
     Route::post('/user/register', [UserAuthController::class, 'register'])->middleware('throttle:user-register');
     Route::post('/user/login', [UserAuthController::class, 'login'])->middleware('throttle:user-login');
     Route::get('/app-update-status', [\App\Http\Controllers\Api\AppUpdateController::class, 'status']);
+    Route::get('/app-config', [\App\Http\Controllers\Api\AppConfigController::class, 'show'])->middleware('throttle:60,1');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/user/logout', [UserAuthController::class, 'logout']);

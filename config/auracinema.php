@@ -34,6 +34,9 @@ return [
     // Public address of the R2 bucket, e.g. https://pub-xxxx.r2.dev (no trailing slash).
     'media_url' => env('R2_PUBLIC_URL'),
 
+    // Optional: a full video address to use for the "ad blocker tutorial" instead of tutorials/adblock-tutorial.mp4 in the bucket.
+    'adblock_tutorial_url' => env('ADBLOCK_TUTORIAL_URL'),
+
     // Languages shown when you hover Movies / Drama / Anime in the navbar, and in the add/edit form.
     'languages' => [
         'Hindi', 'Tamil', 'Malayalam', 'Telugu', 'Kannada', 'English', 'Sinhala', 'Korean', 'Japanese', 'Chinese', 'Other',
