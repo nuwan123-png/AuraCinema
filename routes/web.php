@@ -45,8 +45,8 @@ Route::middleware('track')->group(function () {
 
 // Website User Login / Register / Profile
 Route::get('/user/auth', [WebUserAuthController::class, 'showAuthForm'])->name('user.auth');
-Route::post('/user/login', [WebUserAuthController::class, 'login'])->name('user.login');
-Route::post('/user/register', [WebUserAuthController::class, 'register'])->name('user.register');
+Route::post('/user/login', [WebUserAuthController::class, 'login'])->middleware('throttle:user-login')->name('user.login');
+Route::post('/user/register', [WebUserAuthController::class, 'register'])->middleware('throttle:user-register')->name('user.register');
 
 Route::middleware('auth')->group(function () {
     Route::get('/user/profile', [WebUserAuthController::class, 'profile'])->name('user.profile');

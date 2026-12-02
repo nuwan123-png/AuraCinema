@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     // User Account Auth
-    Route::post('/user/register', [UserAuthController::class, 'register']);
-    Route::post('/user/login', [UserAuthController::class, 'login']);
+    Route::post('/user/register', [UserAuthController::class, 'register'])->middleware('throttle:user-register');
+    Route::post('/user/login', [UserAuthController::class, 'login'])->middleware('throttle:user-login');
     Route::get('/app-update-status', [\App\Http\Controllers\Api\AppUpdateController::class, 'status']);
 
     Route::middleware('auth:sanctum')->group(function () {

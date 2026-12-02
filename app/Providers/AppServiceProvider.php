@@ -2,8 +2,12 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\View; // මෙය අලුතින් එක් කර ඇත
 
 class AppServiceProvider extends ServiceProvider
@@ -30,9 +34,38 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        $this->configureRateLimiting();
+
         // Blade Cache Errors විසඳීම සඳහා Nav Variables Global ලෙස ලබා දීම
         View::share('globalNavGenres', ['Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Horror', 'Mystery', 'Romance', 'Sci-Fi', 'Thriller']);
         View::share('globalNavLanguages', ['Sinhala', 'English', 'Tamil', 'Hindi', 'Malayalam', 'Telugu', 'Korean']);
         View::share('globalNavTypes', ['movie' => 'Movies', 'series' => 'Drama / Series', 'anime' => 'Anime']);
+    }
+
+    /**
+     * Sign-in / register limits for the website AND the mobile app.
+     * Per EMAIL (5 a minute): stops password guessing on one account, and cannot be dodged by faking the IP header.
+     * Per IP (30 a minute): stops one machine trying many accounts.
+     */
+    private function configureRateLimiting(): void
+    {
+        $tooMany = function (Request $request, array $headers) {
+            $message = 'Too many attempts. Please wait a minute and try again.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 429, $headers);
+            }
+
+            return back()->withErrors(['email' => $message])->onlyInput('email')->withHeaders($headers);
+        };
+
+        RateLimiter::for('user-login', fn (Request $request) => [
+            Limit::perMinute(5)->by('login-email|'.Str::lower((string) $request->input('email')))->response($tooMany),
+            Limit::perMinute(30)->by('login-ip|'.$request->ip())->response($tooMany),
+        ]);
+
+        RateLimiter::for('user-register', fn (Request $request) => [
+            Limit::perMinute(5)->by('register-ip|'.$request->ip())->response($tooMany),
+        ]);
     }
 }
