@@ -151,7 +151,7 @@
         $hasDetailPanel = $detailRows || $castNames;
     @endphp
 
-    <div class="relative isolate mb-10 max-w-5xl overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-xl shadow-black/30">
+    <div data-reveal class="relative isolate mb-10 max-w-5xl overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-xl shadow-black/30">
         {{-- Banner: a blurred copy of the poster + Ad-Free Browser Notice --}}
         <div class="relative min-h-[12rem] overflow-hidden sm:h-40 sm:min-h-0">
             @if($movie->image)
@@ -368,7 +368,7 @@
 
     @if($movie->gallery_items)
         {{-- Gallery: pictures slide sideways; click one to see it large. --}}
-        <section class="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="gallery" data-row aria-label="{{ $movie->title }} pictures">
+        <section data-reveal class="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="gallery" data-row aria-label="{{ $movie->title }} pictures">
             <div class="mb-4 flex items-center justify-between gap-3">
                 <h2 class="border-l-4 border-orange-500 pl-3 text-base font-bold uppercase tracking-wide text-orange-400">Gallery</h2>
                 <div class="flex gap-2">
@@ -399,7 +399,7 @@
     @endif
 
     @if($movie->cast_list)
-        <section class="mb-10 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="cast" data-row aria-label="{{ $movie->title }} cast">
+        <section data-reveal class="mb-10 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="cast" data-row aria-label="{{ $movie->title }} cast">
             <div class="mb-4 flex items-center justify-between gap-3">
                 <h2 class="border-l-4 border-orange-500 pl-3 text-base font-bold uppercase tracking-wide text-orange-400">Cast</h2>
                 <div class="flex gap-2">
@@ -430,7 +430,7 @@
     @endif
 
     @if($movie->episodes->isNotEmpty())
-        <section class="mb-10" id="episodes">
+        <section data-reveal class="mb-10" id="episodes">
             <h2 class="mb-3 border-l-4 border-orange-500 pl-3 text-base font-bold uppercase tracking-wide text-orange-400">Episodes</h2>
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 @foreach($movie->episodes as $episode)
@@ -562,7 +562,7 @@
     @endphp
 
     @if($defaultPlayerSrc)
-        <section class="mt-10" id="watch">
+        <section data-reveal class="mt-10" id="watch">
             <style>
                 @keyframes auraReelSpin {
                     from { transform: rotate(0deg); }
@@ -763,12 +763,12 @@
 
     {{-- Download & Subtitles Section --}}
     @if($hasDownloadsBox || $hasSubtitlesBox)
-        <section class="mt-10" id="downloads">
+        <section data-reveal class="mt-10" id="downloads">
             <div class="{{ $hasBothBoxes ? 'mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 md:grid-cols-2' : 'mx-auto w-full max-w-xl' }}">
 
                 {{-- 1. Select Quality Box --}}
                 @if($hasDownloadsBox)
-                    <div class="rounded-xl border border-white/10 bg-white/5 p-5 shadow-lg">
+                    <div data-reveal class="rounded-xl border border-white/10 bg-white/5 p-5 shadow-lg">
                         <h3 class="mb-5 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-200">
                             <i class="fa-solid fa-hard-drive text-orange-500"></i> Select Quality &amp; Download
                         </h3>
@@ -837,7 +837,7 @@
 
                 {{-- 2. Subtitles Box - Only shows if subtitle link is added --}}
                 @if($hasSubtitlesBox)
-                    <div class="rounded-xl border border-white/10 bg-white/5 p-5 shadow-lg">
+                    <div data-reveal data-reveal-delay="120" class="rounded-xl border border-white/10 bg-white/5 p-5 shadow-lg">
                         <h3 class="mb-5 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-200">
                             <i class="fa-regular fa-closed-captioning text-orange-500"></i> Subtitles
                         </h3>
@@ -883,7 +883,7 @@
     @endif
 
     {{-- Download Notice Popup Modal ("Ads close කරලා download කරගන්න") --}}
-    <dialog data-dl-modal aria-label="Download notice"
+    <dialog data-dl-modal data-autoclose="5000" aria-label="Download notice"
             class="fixed inset-0 m-auto w-[min(92vw,24rem)] overflow-hidden rounded-3xl border border-white/15 bg-zinc-950 p-0 text-white shadow-2xl shadow-black/80 backdrop:bg-black/80 backdrop:backdrop-blur-sm">
         <div class="relative p-6 text-center">
             <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400"></div>
@@ -960,7 +960,7 @@
     @endphp
 
     @if($hasAnyTelegram)
-        <dialog data-tg-modal aria-label="{{ $movie->title }} Telegram notice"
+        <dialog data-tg-modal data-autoclose="5000" aria-label="{{ $movie->title }} Telegram notice"
                 class="fixed inset-0 m-auto w-[min(92vw,24rem)] overflow-hidden rounded-3xl border border-white/15 bg-zinc-950 p-0 text-white shadow-2xl shadow-black/80 backdrop:bg-black/80 backdrop:backdrop-blur-sm">
             <div class="relative aspect-[3/4] w-full overflow-hidden bg-zinc-900">
                 @if($movie->image)

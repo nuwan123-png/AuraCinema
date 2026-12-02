@@ -500,3 +500,109 @@ document.querySelectorAll('[data-live-search]').forEach((form) => {
         if (!form.contains(e.target)) hide();
     });
 });
+/* ---------------------------------------------------------------------------------------------
+ * Scroll reveal: blocks marked [data-reveal] start hidden and fade/slide in as they scroll into view.
+ * Only active when the <head> script added `js-reveal` (JS on, reduced-motion off); otherwise everything
+ * simply shows, so nothing can stay hidden. Add data-reveal-delay="120" to stagger neighbours.
+ * ------------------------------------------------------------------------------------------- */
+(() => {
+    const items = [...document.querySelectorAll('[data-reveal]')];
+    if (!items.length) return;
+
+    if (!document.documentElement.classList.contains('js-reveal')) {
+        items.forEach((el) => el.classList.add('is-in'));
+        return;
+    }
+
+    const show = (el) => {
+        const delay = Number(el.dataset.revealDelay || 0);
+        if (delay) {
+            el.style.transitionDelay = `${delay}ms`;
+            // Clear the delay afterwards so hover effects inside the block are not slowed down.
+            el.addEventListener('transitionend', () => { el.style.transitionDelay = ''; }, { once: true });
+        }
+        el.classList.add('is-in');
+    };
+
+    const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            show(entry.target);
+            io.unobserve(entry.target);
+        });
+    }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+
+    items.forEach((el) => io.observe(el));
+})();
+
+/* ---------------------------------------------------------------------------------------------
+ * Search box: hovering it activates it (focus), so you can type straight away. Mouse-only devices.
+ * In the collapsed sidebar, hovering the search icon expands the sidebar, same as clicking it.
+ * ------------------------------------------------------------------------------------------- */
+(() => {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const input = document.getElementById('q');
+    const field = document.querySelector('[data-sb-search-field]');
+    if (!input || !field) return;
+
+    let byHover = false;
+    field.addEventListener('mouseenter', () => {
+        if (document.activeElement === input) return;
+        input.focus({ preventScroll: true });
+        byHover = true;
+    });
+    // Once the visitor clicks or types, the focus is theirs: it stays when the mouse leaves.
+    ['pointerdown', 'keydown'].forEach((type) => input.addEventListener(type, () => { byHover = false; }));
+    field.addEventListener('mouseleave', () => {
+        if (byHover && input.value === '') input.blur();
+        byHover = false;
+    });
+
+    const toggle = document.querySelector('[data-sb-search-toggle]');
+    toggle?.addEventListener('mouseenter', () => {
+        if (document.documentElement.getAttribute('data-sb') === 'collapsed') toggle.click();
+    });
+})();
+
+/* ---------------------------------------------------------------------------------------------
+ * Auto-close: anything marked data-autoclose="5000" (flash messages, notice pop-ups) closes itself
+ * after that many milliseconds. <dialog> elements are timed from every time they open.
+ * Trailers, the picture viewer and the subtitle guide are not marked, so they stay until closed.
+ * ------------------------------------------------------------------------------------------- */
+(() => {
+    const dismiss = (el) => {
+        if (!el.isConnected) return;
+        const fixed = getComputedStyle(el).position === 'fixed';
+        el.style.transition = 'opacity .3s ease, height .3s ease, margin .3s ease, padding .3s ease';
+        el.style.overflow = 'hidden';
+        if (!fixed) el.style.height = `${el.offsetHeight}px`;
+        void el.offsetHeight; // commit the starting height before animating it away
+        el.style.opacity = '0';
+        if (!fixed) {
+            el.style.height = '0';
+            el.style.marginTop = el.style.marginBottom = '0';
+            el.style.paddingTop = el.style.paddingBottom = '0';
+        }
+        setTimeout(() => el.remove(), 350);
+    };
+
+    document.querySelectorAll('[data-autoclose]').forEach((el) => {
+        const ms = Number(el.dataset.autoclose) || 5000;
+
+        if (el instanceof HTMLDialogElement) {
+            let timer = null;
+            const arm = () => {
+                clearTimeout(timer);
+                if (!el.open) return;
+                timer = setTimeout(() => {
+                    if (typeof el.close === 'function') el.close();
+                    else el.removeAttribute('open');
+                }, ms);
+            };
+            new MutationObserver(arm).observe(el, { attributes: true, attributeFilter: ['open'] });
+            arm();
+        } else {
+            setTimeout(() => dismiss(el), ms);
+        }
+    });
+})();

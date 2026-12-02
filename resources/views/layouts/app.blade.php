@@ -13,6 +13,10 @@
                 if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t);
                 if (localStorage.getItem('aura_sidebar') === 'collapsed') r.setAttribute('data-sb', 'collapsed');
             } catch (e) {}
+            // Scroll-reveal is opt-in: only hide [data-reveal] blocks when scripts run and motion is allowed.
+            if ('IntersectionObserver' in window && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                document.documentElement.classList.add('js-reveal');
+            }
         })();
     </script>
     @php
@@ -208,13 +212,13 @@
     <div class="aura-shell flex min-h-screen min-w-0 flex-col">
     <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
         @if(session('success'))
-            <div class="mb-6 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300" role="status">
+            <div data-autoclose="5000" class="mb-6 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300" role="status">
                 <i class="fa-solid fa-circle-check"></i><span>{{ session('success') }}</span>
             </div>
         @endif
 
         @if($errors->any())
-            <div class="mb-6 rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">
+            <div data-autoclose="5000" class="mb-6 rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">
                 <p class="mb-1 font-semibold">Please fix the following:</p>
                 <ul class="list-disc space-y-0.5 pl-5">
                     @foreach($errors->all() as $error)
@@ -239,7 +243,7 @@
 
 @if(request()->routeIs('home'))
         <!-- Centered Welcome Notice Modal -->
-        <div id="auraWelcomePopup"
+        <div id="auraWelcomePopup" data-autoclose="5000"
              onclick="if (event.target === this) closeAuraPopup()"
              style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px); padding: 1rem;">
             <div class="on-dark relative w-full overflow-hidden rounded-3xl border border-orange-500/35 bg-[#12121a] p-5 text-slate-200 shadow-2xl shadow-black/90"
