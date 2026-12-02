@@ -618,6 +618,14 @@
                                 aria-label="Open the player in fullscreen">
                             <i class="fa-solid fa-expand"></i> Fullscreen
                         </button>
+                        @if(request()->cookie('aura_admin'))
+                            {{-- TEST (admin only): sandboxes the player so it cannot open popups or redirect the page. --}}
+                            <button type="button" id="auraAdShieldBtn" onclick="toggleAuraAdShield()"
+                                    title="Test: blocks popup and redirect ads from the player. If the video will not play, switch it off."
+                                    class="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300 transition hover:brightness-125">
+                                <i class="fa-solid fa-shield-halved"></i> <span id="auraAdShieldText">Ad Shield: OFF</span>
+                            </button>
+                        @endif
                         <button type="button" data-sub-guide-open
                                 class="inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-300 transition hover:bg-orange-500 hover:text-white">
                             <i class="fa-solid fa-closed-captioning"></i> Subtitle දාගන්න හැටි
@@ -1194,8 +1202,7 @@
                 }
             }
 
-            function toggleAuraAdShield() {
-                auraShieldEnabled = !auraShieldEnabled;
+            function paintAuraShieldBtn() {
                 const btn = document.getElementById('auraAdShieldBtn');
                 const label = document.getElementById('auraAdShieldText');
 
@@ -1210,6 +1217,12 @@
                         btn.classList.add('border-amber-400/40', 'bg-amber-500/15', 'text-amber-300');
                     }
                 }
+            }
+
+            function toggleAuraAdShield() {
+                auraShieldEnabled = !auraShieldEnabled;
+                try { localStorage.setItem('aura_adshield', auraShieldEnabled ? '1' : '0'); } catch (_) {}
+                paintAuraShieldBtn();
 
                 const embedContainer = document.querySelector('[data-embed]');
                 if (embedContainer) {
@@ -1222,6 +1235,9 @@
             }
 
             document.addEventListener('DOMContentLoaded', () => {
+                try { auraShieldEnabled = localStorage.getItem('aura_adshield') === '1'; } catch (_) {}
+                paintAuraShieldBtn();
+
                 const embedContainer = document.querySelector('[data-embed]');
                 const playerLoader = document.getElementById('auraPlayerLoader');
                 const playerLoaderTitle = document.getElementById('auraPlayerLoaderTitle');

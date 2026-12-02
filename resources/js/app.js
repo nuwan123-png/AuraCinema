@@ -223,6 +223,11 @@ document.querySelectorAll('[data-lightbox]').forEach((dialog) => {
 function mountPlayer(container, src, title) {
     const frame = document.createElement('iframe');
     frame.src = src;
+    // Admin test "Ad Shield" (defined on the movie page): sandbox the player BEFORE it loads, without allow-popups,
+    // so it cannot open new windows or redirect the page.
+    if (typeof auraShieldEnabled !== 'undefined' && auraShieldEnabled) {
+        frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation');
+    }
     frame.title = title || 'Video player';
     frame.className = 'aspect-video w-full rounded-lg bg-black ring-1 ring-white/10 md:aspect-auto md:h-[500px]';
     frame.allowFullscreen = true;
