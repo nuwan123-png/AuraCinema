@@ -13,7 +13,7 @@ class SeoController extends Controller
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
         $xml .= '  <url><loc>'.e($base.'/').'</loc></url>'."\n";
 
-        foreach (Movie::select(['id', 'updated_at'])->orderBy('id')->cursor() as $movie) {
+        foreach (Movie::select(['id', 'updated_at'])->where('is_hidden', false)->orderBy('id')->cursor() as $movie) {
             $lastmod = $movie->updated_at ? '<lastmod>'.$movie->updated_at->toAtomString().'</lastmod>' : '';
             $xml .= '  <url><loc>'.e($base.'/movies/'.$movie->id).'</loc>'.$lastmod.'</url>'."\n";
         }

@@ -21,6 +21,7 @@ class AdminProtectionTest extends TestCase
 
     public function test_guests_are_blocked_from_every_admin_page(): void
     {
+        $this->admin(); // admin is configured, but this visitor sends no login
         $movie = Movie::create(['title' => 'Guarded']);
 
         $this->get('/movies/create')->assertStatus(401);
