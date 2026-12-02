@@ -151,7 +151,7 @@
         $hasDetailPanel = $detailRows || $castNames;
     @endphp
 
-    <div data-reveal class="relative isolate mb-10 max-w-5xl overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-xl shadow-black/30">
+    <div data-reveal data-spotlight class="relative isolate mb-10 max-w-5xl overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-xl shadow-black/30">
         {{-- Banner: a blurred copy of the poster + Ad-Free Browser Notice --}}
         <div class="relative min-h-[12rem] overflow-hidden sm:h-40 sm:min-h-0">
             @if($movie->image)
@@ -191,7 +191,7 @@
 
         {{-- Poster overlapping the banner, title and chips next to it --}}
         <div class="relative -mt-16 flex flex-col items-center gap-4 px-5 text-center sm:-mt-20 sm:flex-row sm:items-end sm:gap-5 sm:px-6 sm:text-left">
-            <div class="aspect-[2/3] w-28 shrink-0 overflow-hidden rounded-xl bg-zinc-900 shadow-2xl shadow-black/60 ring-2 ring-white/20 sm:w-36">
+            <div data-tilt="9" data-spotlight class="aspect-[2/3] w-28 shrink-0 overflow-hidden rounded-xl bg-zinc-900 shadow-2xl shadow-black/60 ring-2 ring-white/20 sm:w-36">
                 @if($movie->image)
                     <img src="{{ $movie->poster_url }}" alt="{{ $movie->title }}" width="480" height="720" fetchpriority="high" decoding="async" class="h-full w-full object-cover">
                 @else
@@ -368,7 +368,7 @@
 
     @if($movie->gallery_items)
         {{-- Gallery: pictures slide sideways; click one to see it large. --}}
-        <section data-reveal class="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="gallery" data-row aria-label="{{ $movie->title }} pictures">
+        <section data-reveal data-spotlight class="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="gallery" data-row aria-label="{{ $movie->title }} pictures">
             <div class="mb-4 flex items-center justify-between gap-3">
                 <h2 class="border-l-4 border-orange-500 pl-3 text-base font-bold uppercase tracking-wide text-orange-400">Gallery</h2>
                 <div class="flex gap-2">
@@ -376,7 +376,7 @@
                     <button type="button" data-dir="1" aria-label="Scroll right" class="grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-white/5 text-xs transition hover:border-orange-400/60 hover:bg-orange-500/15"><i class="fa-solid fa-chevron-right"></i></button>
                 </div>
             </div>
-            <div data-track class="row-track -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 py-1">
+            <div data-track data-reveal-stagger class="row-track -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 py-1">
                 @foreach($movie->gallery_items as $i => $item)
                     <button type="button" data-lightbox-open data-full="{{ $item['url'] }}" aria-label="Open picture {{ $i + 1 }} of {{ count($movie->gallery_items) }}"
                             class="aspect-video w-64 shrink-0 snap-start overflow-hidden rounded-xl bg-zinc-900 ring-1 ring-white/10 transition hover:ring-orange-400/60 sm:w-80">
@@ -399,7 +399,7 @@
     @endif
 
     @if($movie->cast_list)
-        <section data-reveal class="mb-10 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="cast" data-row aria-label="{{ $movie->title }} cast">
+        <section data-reveal data-spotlight class="mb-10 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="cast" data-row aria-label="{{ $movie->title }} cast">
             <div class="mb-4 flex items-center justify-between gap-3">
                 <h2 class="border-l-4 border-orange-500 pl-3 text-base font-bold uppercase tracking-wide text-orange-400">Cast</h2>
                 <div class="flex gap-2">
@@ -407,7 +407,7 @@
                     <button type="button" data-dir="1" aria-label="Scroll right" class="grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-white/5 text-xs transition hover:border-orange-400/60 hover:bg-orange-500/15"><i class="fa-solid fa-chevron-right"></i></button>
                 </div>
             </div>
-            <div data-track class="row-track -mx-1 flex snap-x gap-4 overflow-x-auto px-1 py-1">
+            <div data-track data-reveal-stagger class="row-track -mx-1 flex snap-x gap-4 overflow-x-auto px-1 py-1">
                 @foreach($movie->cast_list as $member)
                     <figure class="w-28 shrink-0 snap-start text-center sm:w-32">
                         <div class="mb-2 aspect-[3/4] overflow-hidden rounded-xl bg-zinc-900 ring-1 ring-white/10">
@@ -432,7 +432,7 @@
     @if($movie->episodes->isNotEmpty())
         <section data-reveal class="mb-10" id="episodes">
             <h2 class="mb-3 border-l-4 border-orange-500 pl-3 text-base font-bold uppercase tracking-wide text-orange-400">Episodes</h2>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            <div data-reveal-stagger class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 @foreach($movie->episodes as $episode)
                     @php
                         $epEmbedRaw = \App\Support\EmbedUrl::normalize($episode->url) ?: $episode->url;
@@ -768,12 +768,12 @@
 
                 {{-- 1. Select Quality Box --}}
                 @if($hasDownloadsBox)
-                    <div data-reveal class="rounded-xl border border-white/10 bg-white/5 p-5 shadow-lg">
+                    <div data-reveal data-spotlight class="rounded-xl border border-white/10 bg-white/5 p-5 shadow-lg">
                         <h3 class="mb-5 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-200">
                             <i class="fa-solid fa-hard-drive text-orange-500"></i> Select Quality &amp; Download
                         </h3>
 
-                        <div class="space-y-3">
+                        <div data-reveal-stagger class="space-y-3">
                             @foreach($quickDownloads as $dl)
                                 <a href="{{ $dl['url'] }}"
                                    data-dl-notice
@@ -837,12 +837,12 @@
 
                 {{-- 2. Subtitles Box - Only shows if subtitle link is added --}}
                 @if($hasSubtitlesBox)
-                    <div data-reveal data-reveal-delay="120" class="rounded-xl border border-white/10 bg-white/5 p-5 shadow-lg">
+                    <div data-reveal data-reveal-delay="120" data-spotlight class="rounded-xl border border-white/10 bg-white/5 p-5 shadow-lg">
                         <h3 class="mb-5 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-200">
                             <i class="fa-regular fa-closed-captioning text-orange-500"></i> Subtitles
                         </h3>
 
-                        <div class="space-y-3">
+                        <div data-reveal-stagger class="space-y-3">
                             @if($movie->subtitle_url)
                                 <a href="{{ $movie->subtitle_url }}" download="{{ $safeFileBase }}-sinhala-sub.srt" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between rounded-lg bg-black/40 p-3 ring-1 ring-white/5 transition hover:bg-black/60 hover:ring-orange-500/50">
                                     <div class="flex items-center gap-4">

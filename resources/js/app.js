@@ -1,3 +1,4 @@
+import Lenis from 'lenis';
 // ---- Confirm dialogs without inline onsubmit (keeps the CSP strict) ----
 document.addEventListener('submit', (e) => {
     const message = e.target?.dataset?.confirm;
@@ -501,12 +502,13 @@ document.querySelectorAll('[data-live-search]').forEach((form) => {
     });
 });
 /* ---------------------------------------------------------------------------------------------
- * Scroll reveal: blocks marked [data-reveal] start hidden and fade/slide in as they scroll into view.
- * Only active when the <head> script added `js-reveal` (JS on, reduced-motion off); otherwise everything
- * simply shows, so nothing can stay hidden. Add data-reveal-delay="120" to stagger neighbours.
+ * Scroll reveal. [data-reveal] blocks fade/rise in as they scroll into view; a [data-reveal-stagger]
+ * container reveals its children one after another (posters, quality rows, cast, gallery...).
+ * Only active when the <head> script added `js-reveal` (JS on, reduced-motion off); otherwise
+ * everything simply shows, so nothing can stay hidden. data-reveal-delay="120" staggers siblings.
  * ------------------------------------------------------------------------------------------- */
 (() => {
-    const items = [...document.querySelectorAll('[data-reveal]')];
+    const items = [...document.querySelectorAll('[data-reveal], [data-reveal-stagger]')];
     if (!items.length) return;
 
     if (!document.documentElement.classList.contains('js-reveal')) {
@@ -514,25 +516,112 @@ document.querySelectorAll('[data-live-search]').forEach((form) => {
         return;
     }
 
-    const show = (el) => {
-        const delay = Number(el.dataset.revealDelay || 0);
-        if (delay) {
-            el.style.transitionDelay = `${delay}ms`;
-            // Clear the delay afterwards so hover effects inside the block are not slowed down.
-            el.addEventListener('transitionend', () => { el.style.transitionDelay = ''; }, { once: true });
+    items.forEach((el) => {
+        if (el.hasAttribute('data-reveal-stagger')) {
+            [...el.children].forEach((child, i) => child.style.setProperty('--i', Math.min(i, 12)));
         }
-        el.classList.add('is-in');
-    };
+        const delay = Number(el.dataset.revealDelay || 0);
+        if (delay) el.style.setProperty('--rd', `${delay}ms`);
+    });
 
     const io = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
             if (!entry.isIntersecting) return;
-            show(entry.target);
+            entry.target.classList.add('is-in');
             io.unobserve(entry.target);
         });
     }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
 
     items.forEach((el) => io.observe(el));
+})();
+
+/* ---------------------------------------------------------------------------------------------
+ * Smooth (inertial) scrolling with Lenis, like the reference site. Mouse devices only: phones and
+ * tablets keep their own native momentum scrolling. Lists that scroll by themselves (the sidebar menu,
+ * search results) and open pop-ups are left alone so they keep working normally.
+ * ------------------------------------------------------------------------------------------- */
+(() => {
+    const fineMouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!fineMouse || reduced) return;
+
+    window.lenis = new Lenis({
+        autoRaf: true,
+        lerp: 0.085,
+        smoothWheel: true,
+        allowNestedScroll: true,
+        anchors: true,
+        prevent: (node) => Boolean(node.closest?.('dialog[open], [data-lenis-prevent]')),
+    });
+})();
+
+/* ---------------------------------------------------------------------------------------------
+ * Cursor effects (mouse devices only):
+ *  - [data-spotlight]: a glow + glowing rim that follow the pointer (CSS reads --mx / --my).
+ *  - [data-tilt="9"]: the block tilts toward the pointer, up to that many degrees.
+ *  - Download rows get the spotlight automatically.
+ * One delegated listener, one animation frame per move: cheap even with a full page of posters.
+ * ------------------------------------------------------------------------------------------- */
+(() => {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    document.querySelectorAll('#downloads [data-dl-notice], #downloads [data-tg-download], #downloads a[download]')
+        .forEach((el) => el.setAttribute('data-spotlight', ''));
+
+    let frame = 0;
+    let last = null;
+    const apply = () => {
+        frame = 0;
+        if (!last) return;
+        const { e, glow, tilt } = last;
+        if (glow) {
+            const r = glow.getBoundingClientRect();
+            glow.style.setProperty('--mx', `${e.clientX - r.left}px`);
+            glow.style.setProperty('--my', `${e.clientY - r.top}px`);
+        }
+        if (tilt) {
+            const r = tilt.getBoundingClientRect();
+            const max = Number(tilt.dataset.tilt) || 7;
+            const px = (e.clientX - r.left) / r.width - 0.5;
+            const py = (e.clientY - r.top) / r.height - 0.5;
+            tilt.classList.add('is-tilting');
+            tilt.style.transform = `perspective(800px) rotateX(${(-py * max * 2).toFixed(2)}deg) rotateY(${(px * max * 2).toFixed(2)}deg)`;
+        }
+    };
+
+    document.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const glow = e.target.closest?.('[data-spotlight]');
+        const tilt = e.target.closest?.('[data-tilt]');
+        if (!glow && !tilt) return;
+        last = { e, glow, tilt };
+        if (!frame) frame = requestAnimationFrame(apply);
+    }, { passive: true });
+
+    document.addEventListener('pointerout', (e) => {
+        const tilt = e.target.closest?.('[data-tilt]');
+        if (!tilt || tilt.contains(e.relatedTarget)) return;
+        tilt.classList.remove('is-tilting');
+        tilt.style.transform = '';
+    });
+})();
+
+/* ---------------------------------------------------------------------------------------------
+ * Reading-progress bar along the top edge.
+ * ------------------------------------------------------------------------------------------- */
+(() => {
+    const bar = document.createElement('div');
+    bar.className = 'aura-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+    const update = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.setProperty('--p', max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)).toFixed(4) : 0);
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    update();
 })();
 
 /* ---------------------------------------------------------------------------------------------

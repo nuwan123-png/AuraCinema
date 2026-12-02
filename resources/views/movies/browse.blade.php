@@ -20,7 +20,7 @@
     </div>
 
     @if($results->count())
-        <div class="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
+        <div data-reveal-stagger class="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
             @foreach($results as $movie)
                 @include('movies._card', ['movie' => $movie, 'class' => 'w-full'])
             @endforeach

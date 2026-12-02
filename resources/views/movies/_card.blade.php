@@ -7,9 +7,9 @@
     $isUpcomingSection = isset($isUpcoming) && $isUpcoming;
 @endphp
 
-<div class="group relative {{ $class ?? 'w-36 shrink-0 snap-start sm:w-44' }}">
+<div data-tilt="7" class="group relative {{ $class ?? 'w-36 shrink-0 snap-start sm:w-44' }}">
 <a href="{{ route('movies.show', $movie) }}" class="block">
-    <div class="on-dark relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 {{ $isHidden ? 'ring-amber-400/70 opacity-65' : 'ring-white/10' }} transition duration-300 group-hover:z-10 group-hover:-translate-y-1 group-hover:scale-[1.04] group-hover:shadow-[0_14px_34px_-8px_var(--color-orange-500)] group-hover:ring-2 group-hover:ring-orange-400/70">
+    <div data-spotlight class="on-dark relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 {{ $isHidden ? 'ring-amber-400/70 opacity-65' : 'ring-white/10' }} transition duration-300 group-hover:z-10 group-hover:-translate-y-1 group-hover:scale-[1.04] group-hover:shadow-[0_14px_34px_-8px_var(--color-orange-500)] group-hover:ring-2 group-hover:ring-orange-400/70">
         
         @if($movie->image)
             <img src="{{ $movie->poster_url }}" alt="{{ $movie->title }}" width="480" height="720"

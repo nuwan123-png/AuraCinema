@@ -238,14 +238,67 @@ dialog[data-trailer-dialog][open], dialog[data-lightbox][open] { animation: aura
     .hero-bar { display: none; }
 }
 
-/* ---- Scroll reveal: [data-reveal] blocks fade/slide in when scrolled into view (see resources/js/app.js).
-   Only hidden while html has .js-reveal, so no-JS and reduced-motion visitors always see everything.
-   The end state is `transform: none` (not translateY(0)) so fixed-position children, such as the player's
-   fullscreen mode, are never trapped inside a transformed parent. */
-html.js-reveal [data-reveal] {
+/* =====================================================================================
+   MOTION: smooth scroll, scroll reveal, cursor spotlight and tilt (logic in resources/js/app.js).
+   Everything animates transform / opacity only, so it stays on the GPU and does not lag.
+   ===================================================================================== */
+:root { --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Smooth (inertial) wheel scrolling by Lenis: switch the browser's own smoothing off while it runs. */
+html.lenis, html.lenis body { height: auto; }
+html.lenis.lenis-smooth { scroll-behavior: auto !important; }
+html.lenis.lenis-smooth iframe { pointer-events: none; }
+html.lenis.lenis-stopped { overflow: clip; }
+
+/* Scroll reveal. Hidden only while html has .js-reveal (JS on, motion allowed), so nothing can stay invisible.
+   The animation uses `backwards` fill: once it ends no transform is left behind, which keeps position:fixed
+   children (the player's fullscreen mode) and the cursor tilt working. */
+html.js-reveal [data-reveal]:not(.is-in),
+html.js-reveal [data-reveal-stagger]:not(.is-in) > * { opacity: 0; }
+html.js-reveal [data-reveal].is-in { animation: aura-reveal 0.95s var(--ease-out-expo) var(--rd, 0ms) backwards; }
+html.js-reveal [data-reveal-stagger].is-in > * { animation: aura-reveal-item 0.8s var(--ease-out-expo) calc(var(--i, 0) * 70ms) backwards; }
+@keyframes aura-reveal { from { opacity: 0; transform: translateY(2.75rem) scale(0.965); } to { opacity: 1; transform: none; } }
+@keyframes aura-reveal-item { from { opacity: 0; transform: translateY(1.5rem) scale(0.94); } to { opacity: 1; transform: none; } }
+
+/* Cursor spotlight: a soft glow plus a glowing rim that follow the mouse over [data-spotlight] blocks. */
+[data-spotlight] { position: relative; }
+[data-spotlight]::after,
+[data-spotlight]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
     opacity: 0;
-    transform: translateY(1.75rem);
-    transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: opacity, transform;
+    transition: opacity 0.4s ease;
 }
-html.js-reveal [data-reveal].is-in { opacity: 1; transform: none; will-change: auto; }
+[data-spotlight]::after {
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-orange-500) 20%, transparent), transparent 62%);
+}
+[data-spotlight]::before {
+    padding: 1px;
+    background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-orange-400) 85%, transparent), transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+[data-spotlight]:hover::after,
+[data-spotlight]:hover::before { opacity: 1; }
+
+/* 3D tilt toward the mouse (the transform itself is set from JS). */
+[data-tilt] { transition: transform 0.6s var(--ease-out-expo); }
+[data-tilt].is-tilting { transition: transform 0.12s ease-out; }
+
+/* Thin reading-progress bar at the very top of the page. */
+.aura-progress {
+    position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 95; pointer-events: none;
+    transform-origin: left; transform: scaleX(var(--p, 0));
+    background: linear-gradient(90deg, var(--color-orange-400), var(--color-orange-600));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--color-orange-500) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-tilt] { transition: none; transform: none !important; }
+    [data-spotlight]::after, [data-spotlight]::before { display: none; }
+    .aura-progress { display: none; }
+}
