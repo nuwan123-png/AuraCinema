@@ -147,6 +147,7 @@
                     <div style="font-size: 20px; font-weight: 800;">{{ $user->name }}</div>
                     <div style="font-size: 13px; color: rgba(255,255,255,0.65);">{{ $user->email }}</div>
                     <span class="badge">Watched: {{ $history->count() }} titles</span>
+                    <span class="badge">Watchlist: {{ $watchlist->count() }}</span>
                 </div>
             </div>
             <form method="POST" action="{{ route('user.logout') }}">
@@ -154,6 +155,38 @@
                 <button type="submit" class="logout-btn">Logout</button>
             </form>
         </div>
+
+        <div class="section-title">
+            <div class="section-bar" style="background:#F43F5E"></div>
+            <span>My Watchlist</span>
+        </div>
+
+        @if($watchlist->isEmpty())
+            <p style="color: rgba(255,255,255,0.6); margin-bottom: 28px;">Watchlist එකට movie එකක් add කරන්න — movie page එකේ "Add to Watchlist" button එක press කරන්න.</p>
+        @else
+            <div class="history-grid" style="margin-bottom: 32px;">
+                @foreach($watchlist as $item)
+                    <div class="card">
+                        <form method="POST" action="{{ route('user.watchlist.toggle') }}">
+                            @csrf
+                            <input type="hidden" name="movie_id" value="{{ $item->movie_id }}">
+                            <button type="submit" class="remove-btn" title="Remove from watchlist">✕</button>
+                        </form>
+                        <a href="{{ url('/movies/' . $item->movie_id) }}">
+                            <div class="poster-wrap">
+                                @if($item->poster_url)
+                                    <img src="{{ $item->poster_url }}" alt="{{ $item->title }}" loading="lazy">
+                                @endif
+                            </div>
+                            <div class="card-body">
+                                <div class="card-title">{{ $item->title }}</div>
+                                <div class="card-meta">{{ strtoupper($item->type) }}{{ $item->year ? ' • ' . $item->year : '' }}</div>
+                            </div>
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+        @endif
 
         <div class="section-title">
             <div class="section-bar"></div>

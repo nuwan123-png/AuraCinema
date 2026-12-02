@@ -6,6 +6,7 @@ use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\Web\WebUserAuthController;
 use App\Http\Controllers\Web\WebWatchHistoryController;
+use App\Http\Controllers\Web\WebWatchlistController;
 use App\Models\Movie;
 use App\Services\MediaOptimizer;
 use App\Support\EmbedUrl;
@@ -51,6 +52,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/user/logout', [WebUserAuthController::class, 'logout'])->name('user.logout');
     Route::post('/user/watch-history', [WebWatchHistoryController::class, 'store'])->name('user.history.store');
     Route::delete('/user/watch-history/{id}', [WebWatchHistoryController::class, 'destroy'])->name('user.history.destroy');
+    Route::post('/user/watchlist/toggle', [WebWatchlistController::class, 'toggle'])->name('user.watchlist.toggle');
 });
 
 Route::get('/search/live', [MovieController::class, 'liveSearch'])->middleware('throttle:60,1')->name('search.live');

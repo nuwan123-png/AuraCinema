@@ -28,9 +28,14 @@ class WebUserAuthController extends Controller
             ->limit(30)
             ->get();
 
+        $watchlist = \Illuminate\Support\Facades\Schema::hasTable('watchlists')
+            ? \App\Models\Watchlist::where('user_id', Auth::id())->latest('id')->limit(200)->get()
+            : collect();
+
         return view('auth.user-profile', [
             'user' => Auth::user(),
             'history' => $history,
+            'watchlist' => $watchlist,
         ]);
     }
 
