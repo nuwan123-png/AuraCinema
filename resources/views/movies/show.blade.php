@@ -254,7 +254,7 @@
                            @if($primaryDl['direct']) data-dl-filename="{{ $primaryDl['filename'] }}" @endif
                            target="_blank"
                            rel="noopener noreferrer"
-                           class="btn-aura !px-4 !py-2 !text-xs shadow-lg shadow-orange-500/20">
+                           class="btn-download">
                             <i class="fa-solid fa-download"></i> Download ({{ $primaryDl['badge'] }})
                         </a>
                     @elseif($movie->telegram_url)
@@ -263,7 +263,7 @@
                                 data-tg-title="{{ $movie->title }}"
                                 data-tg-target="{{ $isTgExpired ? $waRequestUrl : $movie->telegram_url }}"
                                 data-tg-expired="{{ $isTgExpired ? '1' : '0' }}"
-                                class="btn-aura !px-4 !py-2 !text-xs">
+                                class="btn-download">
                             <i class="fa-brands fa-telegram"></i> Download
                         </button>
                     @endif
@@ -564,63 +564,46 @@
     @if($defaultPlayerSrc)
         <section data-reveal class="mt-10" id="watch">
             <style>
-                @keyframes auraReelSpin {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
-                }
-                @keyframes auraBuddyFloat {
-                    0%, 100% { transform: translateY(0px); }
-                    50% { transform: translateY(-5px); }
-                }
-                @keyframes auraEyeBlink {
-                    0%, 44%, 48%, 100% { transform: scaleY(1); }
-                    46% { transform: scaleY(0.1); }
-                }
-                @keyframes auraBeamPulse {
-                    0%, 100% { opacity: 0.45; transform: scaleX(0.96); }
-                    50% { opacity: 0.95; transform: scaleX(1.03); }
-                }
-                @keyframes auraStarPop {
-                    0% { transform: translateY(4px) scale(0.6); opacity: 0; }
-                    50% { transform: translateY(-4px) scale(1.15); opacity: 1; }
-                    100% { transform: translateY(-12px) scale(0.7); opacity: 0; }
+                /* Player loading screen: a glowing film-reel ring around a play button, over a blurred copy of the poster. */
+                @keyframes auraRingSpin { to { transform: rotate(360deg); } }
+                @keyframes auraPlayPulse {
+                    0%, 100% { transform: scale(1); }
+                    50% { transform: scale(1.07); }
                 }
                 @keyframes auraProgressSlide {
                     0% { transform: translateX(-100%); }
-                    100% { transform: translateX(260%); }
+                    100% { transform: translateX(300%); }
                 }
-                .aura-reel-spin {
-                    transform-box: fill-box;
-                    transform-origin: center;
-                    animation: auraReelSpin 2.4s linear infinite;
+                @keyframes auraGlowBreath {
+                    0%, 100% { opacity: 0.55; transform: scale(1); }
+                    50% { opacity: 0.95; transform: scale(1.12); }
                 }
-                .aura-reel-spin-fast {
-                    transform-box: fill-box;
-                    transform-origin: center;
-                    animation: auraReelSpin 1.8s linear infinite;
+                .aura-ring { position: relative; width: 5.5rem; height: 5.5rem; border-radius: 9999px; }
+                .aura-ring::before {
+                    content: '';
+                    position: absolute; inset: 0; border-radius: inherit;
+                    background: conic-gradient(from 0deg, transparent 0 50%, var(--color-orange-400) 82%, #fff 100%);
+                    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+                    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+                    animation: auraRingSpin 1.1s linear infinite;
                 }
-                .aura-buddy-float {
-                    animation: auraBuddyFloat 2.2s ease-in-out infinite;
+                .aura-ring-dash {
+                    position: absolute; inset: -0.7rem; border-radius: 9999px;
+                    border: 2px dashed rgba(255, 255, 255, 0.16);
+                    animation: auraRingSpin 16s linear infinite reverse;
                 }
-                .aura-eye-blink {
-                    transform-box: fill-box;
-                    transform-origin: center;
-                    animation: auraEyeBlink 3.6s infinite;
+                .aura-ring-core {
+                    position: absolute; inset: 0.55rem; border-radius: 9999px; display: grid; place-items: center;
+                    background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+                    border: 1px solid rgba(255, 255, 255, 0.16);
+                    box-shadow: 0 0 34px -4px color-mix(in srgb, var(--color-orange-500) 85%, transparent), inset 0 0 16px rgba(255, 255, 255, 0.06);
+                    animation: auraPlayPulse 1.8s ease-in-out infinite;
                 }
-                .aura-beam-pulse {
-                    transform-box: fill-box;
-                    transform-origin: left center;
-                    animation: auraBeamPulse 1.8s ease-in-out infinite;
-                }
-                .aura-star-1 { animation: auraStarPop 2s ease-in-out infinite; }
-                .aura-star-2 { animation: auraStarPop 2s ease-in-out 0.65s infinite; }
-                .aura-star-3 { animation: auraStarPop 2s ease-in-out 1.3s infinite; }
-                .aura-progress-bar { animation: auraProgressSlide 1.4s ease-in-out infinite; }
+                .aura-glow-breath { animation: auraGlowBreath 2.6s ease-in-out infinite; }
+                .aura-progress-bar { animation: auraProgressSlide 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 
                 @media (prefers-reduced-motion: reduce) {
-                    .aura-reel-spin, .aura-reel-spin-fast, .aura-buddy-float,
-                    .aura-eye-blink, .aura-beam-pulse, .aura-star-1,
-                    .aura-star-2, .aura-star-3, .aura-progress-bar {
+                    .aura-ring::before, .aura-ring-dash, .aura-ring-core, .aura-glow-breath, .aura-progress-bar {
                         animation: none !important;
                     }
                 }
@@ -658,101 +641,40 @@
                     </button>
                 </div>
 
-                {{-- Cute Cinema Projector Buddy Loader (Shows on Watch Now & Player Play Button Click) --}}
+                {{-- Player loading screen (shown on Watch now and when the player's Play button is clicked) --}}
                 <div id="auraPlayerLoader"
                      aria-hidden="true"
-                     class="pointer-events-none absolute inset-0 z-20 hidden flex-col items-center justify-center bg-[#090d16]/90 px-4 text-center backdrop-blur-sm transition-opacity duration-300">
-                    <div class="aura-buddy-float w-48 sm:w-56">
-                        <svg viewBox="0 0 220 115" class="h-auto w-full overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <defs>
-                                <linearGradient id="auraBeamGrad" x1="120" y1="64" x2="210" y2="64" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.55"/>
-                                    <stop offset="60%" stop-color="#F97316" stop-opacity="0.22"/>
-                                    <stop offset="100%" stop-color="#F97316" stop-opacity="0"/>
-                                </linearGradient>
-                                <linearGradient id="auraBodyGrad" x1="34" y1="42" x2="114" y2="94" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#1E293B"/>
-                                    <stop offset="100%" stop-color="#0F172A"/>
-                                </linearGradient>
-                            </defs>
+                     class="on-dark pointer-events-none absolute inset-0 z-20 hidden flex-col items-center justify-center overflow-hidden bg-[#07060f]/95 px-4 text-center transition-opacity duration-300">
+                    @if($movie->image)
+                        <img src="{{ $movie->poster_url }}" alt="" aria-hidden="true" width="48" height="72" loading="lazy" decoding="async"
+                             class="absolute inset-0 h-full w-full scale-125 object-cover opacity-25 blur-2xl">
+                    @endif
+                    <div class="aura-glow-breath absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-500/25 blur-3xl"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/50"></div>
 
-                            {{-- Light Beam --}}
-                            <polygon points="122,56 210,22 210,104 122,72" fill="url(#auraBeamGrad)" class="aura-beam-pulse"/>
+                    <div class="relative z-10 flex flex-col items-center">
+                        <div class="aura-ring sm:scale-110">
+                            <span class="aura-ring-dash"></span>
+                            <span class="aura-ring-core"><i class="fa-solid fa-play ml-0.5 text-xl text-white"></i></span>
+                        </div>
 
-                            {{-- Floating Sparkles in Beam --}}
-                            <circle cx="156" cy="54" r="2.3" fill="#38BDF8" class="aura-star-1"/>
-                            <circle cx="182" cy="68" r="2.8" fill="#FB923C" class="aura-star-2"/>
-                            <circle cx="170" cy="43" r="1.9" fill="#FDE047" class="aura-star-3"/>
+                        <p class="mt-7 text-[10px] font-extrabold uppercase tracking-[0.32em] text-orange-300">Now loading</p>
+                        <p id="auraPlayerFunMsg" class="mt-1.5 min-h-[1.5rem] text-sm font-bold tracking-wide text-white sm:text-base">
+                            🍿 Popcorn ලෑස්ති කරගන්න...
+                        </p>
+                        <p id="auraPlayerLoaderTitle" class="mt-1 max-w-xs truncate text-xs font-medium text-slate-400">
+                            {{ $movie->title }}
+                        </p>
 
-                            {{-- Left Film Reel --}}
-                            <g class="aura-reel-spin">
-                                <circle cx="56" cy="28" r="15" fill="#131B2E" stroke="#38BDF8" stroke-width="2.2"/>
-                                <circle cx="56" cy="28" r="3" fill="#38BDF8"/>
-                                <circle cx="56" cy="19" r="2.2" fill="#94A3B8"/>
-                                <circle cx="56" cy="37" r="2.2" fill="#94A3B8"/>
-                                <circle cx="47" cy="28" r="2.2" fill="#94A3B8"/>
-                                <circle cx="65" cy="28" r="2.2" fill="#94A3B8"/>
-                            </g>
-
-                            {{-- Right Film Reel --}}
-                            <g class="aura-reel-spin-fast">
-                                <circle cx="92" cy="28" r="15" fill="#131B2E" stroke="#F97316" stroke-width="2.2"/>
-                                <circle cx="92" cy="28" r="3" fill="#F97316"/>
-                                <circle cx="92" cy="19" r="2.2" fill="#94A3B8"/>
-                                <circle cx="92" cy="37" r="2.2" fill="#94A3B8"/>
-                                <circle cx="83" cy="28" r="2.2" fill="#94A3B8"/>
-                                <circle cx="101" cy="28" r="2.2" fill="#94A3B8"/>
-                            </g>
-
-                            {{-- Projector Lens --}}
-                            <rect x="110" y="53" width="13" height="22" rx="4" fill="#2563EB" stroke="#38BDF8" stroke-width="1.5"/>
-
-                            {{-- Cute Projector Body --}}
-                            <rect x="34" y="42" width="78" height="48" rx="15" fill="url(#auraBodyGrad)" stroke="rgba(255,255,255,0.22)" stroke-width="1.8"/>
-
-                            {{-- Cute Blinking Eyes --}}
-                            <g class="aura-eye-blink">
-                                <circle cx="61" cy="63" r="4.2" fill="#F8FAFC"/>
-                                <circle cx="62.2" cy="61.8" r="1.4" fill="#0F172A"/>
-                                <circle cx="85" cy="63" r="4.2" fill="#F8FAFC"/>
-                                <circle cx="86.2" cy="61.8" r="1.4" fill="#0F172A"/>
-                            </g>
-
-                            {{-- Rosy Cheeks & Happy Smile --}}
-                            <ellipse cx="52" cy="70" rx="3.5" ry="2" fill="#FB7185" fill-opacity="0.55"/>
-                            <ellipse cx="94" cy="70" rx="3.5" ry="2" fill="#FB7185" fill-opacity="0.55"/>
-                            <path d="M 68 72 Q 73 77 78 72" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/>
-
-                            {{-- Little Stand Legs --}}
-                            <path d="M 56 90 L 49 103 M 90 90 L 97 103" stroke="#64748B" stroke-width="3" stroke-linecap="round"/>
-                        </svg>
-                    </div>
-
-                    <p id="auraPlayerFunMsg" class="mt-1 text-sm font-extrabold tracking-wide text-amber-300">
-                        🍿 Popcorn ලෑස්ති කරගන්න...
-                    </p>
-                    <p id="auraPlayerLoaderTitle" class="mt-1 max-w-xs truncate text-xs font-medium text-slate-400">
-                        {{ $movie->title }}
-                    </p>
-
-                    {{-- Mini Animated Progress Bar --}}
-                    <div class="mt-3 h-1.5 w-44 overflow-hidden rounded-full bg-white/10">
-                        <div class="aura-progress-bar h-full w-1/3 rounded-full bg-gradient-to-r from-sky-400 via-blue-500 to-orange-500"></div>
+                        <div class="mt-4 h-1 w-48 overflow-hidden rounded-full bg-white/10">
+                            <div class="aura-progress-bar h-full w-1/3 rounded-full bg-gradient-to-r from-orange-400 via-fuchsia-400 to-amber-300 shadow-[0_0_12px_var(--color-orange-400)]"></div>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
     @endif
 
-    {{-- A-Ads Clean Banner Unit --}}
-    <div class="mx-auto mt-8 w-full max-w-4xl">
-        <!-- BEGIN AADS AD UNIT 2463381 -->
-        <div id="frame" style="width: 100%;margin: auto;position: relative; z-index: 99998;">
-            <iframe data-aa='2463381' src='//acceptable.a-ads.com/2463381/?size=Adaptive'
-                    style='border:0; padding:0; width:70%; height:auto; overflow:hidden;display: block;margin: auto'></iframe>
-        </div>
-        <!-- END AADS AD UNIT 2463381 -->
-    </div>
 
     @php
         $episodeSubs = $movie->episodes->filter(fn ($e) => filled($e->subtitle_url));
@@ -775,27 +697,35 @@
 
                         <div data-reveal-stagger class="space-y-3">
                             @foreach($quickDownloads as $dl)
+                                @php
+                                    $dlBadge = strtoupper((string) $dl['badge']);
+                                    $dlTier = match (true) {
+                                        str_contains($dlBadge, '2160') || str_contains($dlBadge, '4K') => '4k',
+                                        str_contains($dlBadge, '1080') => 'fhd',
+                                        str_contains($dlBadge, '720') => 'hd',
+                                        default => 'sd',
+                                    };
+                                    $dlTierLabel = ['4k' => '4K', 'fhd' => 'FHD', 'hd' => 'HD', 'sd' => 'SD'][$dlTier];
+                                @endphp
                                 <a href="{{ $dl['url'] }}"
                                    data-dl-notice
                                    @if($dl['direct']) data-dl-filename="{{ $dl['filename'] }}" @endif
                                    target="_blank"
                                    rel="noopener noreferrer"
-                                   class="group flex items-center justify-between rounded-lg bg-black/40 p-3 ring-1 ring-white/5 transition hover:bg-black/60 hover:ring-orange-500/50">
-                                    <div class="flex items-center gap-4">
-                                        <div class="flex h-12 w-12 flex-col items-center justify-center rounded bg-white/5 font-bold text-slate-300 transition group-hover:bg-orange-500/10 group-hover:text-orange-400">
-                                            <span class="text-[10px] leading-none text-slate-500">{{ $dl['direct'] ? 'MP4' : 'WEB' }}</span>
-                                            <span class="mt-0.5 text-sm">{{ $dl['badge'] }}</span>
-                                        </div>
-                                        <div>
-                                            <div class="text-sm font-bold text-slate-200 transition group-hover:text-white">{{ $dl['label'] }}</div>
-                                            <div class="mt-0.5 flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
-                                                <span class="rounded bg-white/10 px-1.5 py-0.5 text-emerald-400">DOWNLOAD</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="grid h-10 w-10 place-items-center rounded-full bg-white/5 text-slate-400 transition group-hover:bg-orange-500 group-hover:text-white">
-                                        <i class="fa-solid fa-download"></i>
-                                    </div>
+                                   data-tier="{{ $dlTier }}"
+                                   class="dl-row group">
+                                    <span class="dl-badge">
+                                        <small>{{ $dlTierLabel }}</small>
+                                        <b>{{ $dl['badge'] }}</b>
+                                    </span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate text-sm font-extrabold text-white">{{ $dl['label'] }}</span>
+                                        <span class="mt-1 flex flex-wrap items-center gap-1.5">
+                                            <span class="dl-chip">{{ $dl['direct'] ? 'MP4' : 'WEB' }}</span>
+                                            <span class="dl-chip dl-chip-ok"><i class="fa-solid fa-bolt"></i> {{ $dl['direct'] ? 'Direct' : 'Link' }}</span>
+                                        </span>
+                                    </span>
+                                    <span class="dl-go"><i class="fa-solid fa-arrow-down"></i><span class="hidden sm:inline">Download</span></span>
                                 </a>
                             @endforeach
 
@@ -805,21 +735,16 @@
                                         data-tg-title="{{ $movie->title }}"
                                         data-tg-target="{{ $isTgExpired ? $waRequestUrl : $movie->telegram_url }}"
                                         data-tg-expired="{{ $isTgExpired ? '1' : '0' }}"
-                                        class="group flex w-full items-center justify-between rounded-lg bg-black/40 p-3 text-left ring-1 ring-white/5 transition hover:bg-black/60 hover:ring-sky-500/50">
-                                    <div class="flex items-center gap-4">
-                                        <div class="flex h-12 w-12 flex-col items-center justify-center rounded bg-sky-500/10 font-bold text-sky-400 transition group-hover:bg-sky-500/20">
-                                            <i class="fa-brands fa-telegram text-xl"></i>
-                                        </div>
-                                        <div>
-                                            <div class="text-sm font-bold text-slate-200 transition group-hover:text-white">Telegram Download</div>
-                                            <div class="mt-0.5 flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
-                                                <span class="rounded bg-sky-500/10 px-1.5 py-0.5 text-sky-400">TELEGRAM</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="grid h-10 w-10 place-items-center rounded-full bg-white/5 text-slate-400 transition group-hover:bg-sky-500 group-hover:text-white">
-                                        <i class="fa-solid fa-download"></i>
-                                    </div>
+                                        data-tier="tg"
+                                        class="dl-row group w-full text-left">
+                                    <span class="dl-badge"><i class="fa-brands fa-telegram text-2xl"></i></span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate text-sm font-extrabold text-white">Telegram Download</span>
+                                        <span class="mt-1 flex flex-wrap items-center gap-1.5">
+                                            <span class="dl-chip">TELEGRAM</span>
+                                        </span>
+                                    </span>
+                                    <span class="dl-go"><i class="fa-solid fa-arrow-down"></i><span class="hidden sm:inline">Download</span></span>
                                 </button>
                             @endif
                         </div>
@@ -844,19 +769,16 @@
 
                         <div data-reveal-stagger class="space-y-3">
                             @if($movie->subtitle_url)
-                                <a href="{{ $movie->subtitle_url }}" download="{{ $safeFileBase }}-sinhala-sub.srt" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between rounded-lg bg-black/40 p-3 ring-1 ring-white/5 transition hover:bg-black/60 hover:ring-orange-500/50">
-                                    <div class="flex items-center gap-4">
-                                        <div class="grid h-12 w-12 place-items-center rounded bg-orange-500/10 text-xl text-orange-400 transition group-hover:bg-orange-500/20">
-                                            <i class="fa-regular fa-file-lines"></i>
-                                        </div>
-                                        <div>
-                                            <div class="text-sm font-bold text-slate-200 transition group-hover:text-white">Sinhala Subtitle</div>
-                                            <div class="mt-0.5 text-[10px] font-semibold uppercase text-slate-500">BY AuraCinema</div>
-                                        </div>
-                                    </div>
-                                    <div class="grid h-10 w-10 place-items-center rounded-full bg-white/5 text-slate-400 transition group-hover:bg-orange-500 group-hover:text-white">
-                                        <i class="fa-solid fa-download"></i>
-                                    </div>
+                                <a href="{{ $movie->subtitle_url }}" download="{{ $safeFileBase }}-sinhala-sub.srt" target="_blank" rel="noopener noreferrer" data-tier="sub" class="dl-row group">
+                                    <span class="dl-badge"><i class="fa-regular fa-file-lines text-2xl"></i></span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate text-sm font-extrabold text-white">Sinhala Subtitle</span>
+                                        <span class="mt-1 flex flex-wrap items-center gap-1.5">
+                                            <span class="dl-chip">SRT</span>
+                                            <span class="dl-chip dl-chip-ok">BY AuraCinema</span>
+                                        </span>
+                                    </span>
+                                    <span class="dl-go"><i class="fa-solid fa-arrow-down"></i><span class="hidden sm:inline">Download</span></span>
                                 </a>
                             @endif
 
@@ -867,8 +789,8 @@
                                     <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
                                         @foreach($episodeSubs as $episode)
                                             <a href="{{ $episode->subtitle_url }}" target="_blank" rel="noopener"
-                                               class="group flex items-center justify-center gap-1.5 rounded-md bg-black/40 py-2.5 text-xs font-semibold text-slate-200 ring-1 ring-white/5 transition hover:bg-orange-500 hover:text-white">
-                                                <i class="fa-solid fa-download text-[10px] text-orange-400 group-hover:text-white"></i> Ep {{ $episode->number }}
+                                               class="dl-ep group">
+                                                <i class="fa-solid fa-arrow-down text-[10px]"></i> Ep {{ $episode->number }}
                                             </a>
                                         @endforeach
                                     </div>
@@ -1128,43 +1050,6 @@
                 </button>
             </div>
         </dialog>
-
-        {{-- Banner: a blurred copy of the poster + Ad-Free Browser Notice --}}
-        <div class="relative min-h-[12rem] overflow-hidden sm:h-40 sm:min-h-0">
-            @if($movie->image)
-                <img src="{{ $movie->poster_url }}" alt="" aria-hidden="true" width="48" height="72" loading="lazy" decoding="async"
-                     class="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-50 blur-2xl">
-            @endif
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/35 to-transparent"></div>
-
-            {{-- Prominent Sinhala Ad-Free Browser Notice + Smart Download Button --}}
-            <div class="relative z-10 flex h-full items-start justify-center px-4 pb-24 pt-4 sm:items-center sm:justify-start sm:pb-4 sm:pl-48 sm:pr-6">
-                <div class="flex w-full max-w-3xl flex-col gap-3 rounded-2xl border border-orange-400/25 bg-black/45 px-4 py-3 text-left shadow-lg shadow-black/30 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
-                    <div class="flex min-w-0 items-center gap-3.5">
-                        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500/25 to-amber-500/15 text-lg text-orange-400 ring-1 ring-orange-400/35 sm:h-11 sm:w-11 sm:text-xl">
-                            <i class="fa-solid fa-shield-halved"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="text-sm font-extrabold leading-snug tracking-tight text-white sm:text-base md:text-lg">
-                                Ads නැතුව බලන්න <span class="text-orange-400">Brave Browser</span> හෝ <span class="text-amber-300">AdBlock Browser</span> එකක් භාවිතා කරන්න
-                            </p>
-                            <p class="mt-0.5 text-[11px] font-medium text-slate-300/90 sm:text-xs">
-                                කිසිදු Ad බාධාවකින් තොරව පහසුවෙන් චිත්‍රපට නැරඹීම සඳහා නිර්දේශිතයි.
-                            </p>
-                        </div>
-                    </div>
-
-                    <a id="auraBannerBraveDl"
-                       href="https://brave.com/download/"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-md shadow-orange-500/25 transition hover:from-orange-400 hover:to-amber-400">
-                        <i class="fa-solid fa-download text-[11px]"></i>
-                        <span>Get Brave</span>
-                    </a>
-                </div>
-            </div>
-        </div>
 
         <script>
             document.addEventListener('DOMContentLoaded', async () => {

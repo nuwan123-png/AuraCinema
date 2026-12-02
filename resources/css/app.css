@@ -63,7 +63,7 @@ html[data-theme='light'] {
     --glass-shadow: 0 18px 44px -22px rgba(76, 29, 149, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 /* Things that sit on dark photos / solid colour keep the DARK token values (white text etc.) in both themes. */
-html[data-theme='light'] :is(.on-dark, .btn-aura, [class~='bg-black'], [class*='bg-black/6'], [class*='bg-black/7'], [class*='bg-black/8'], [class*='bg-black/9'],
+html[data-theme='light'] :is(.on-dark, .btn-aura, .btn-download, [class~='bg-black'], [class*='bg-black/6'], [class*='bg-black/7'], [class*='bg-black/8'], [class*='bg-black/9'],
     [class~='bg-orange-500'], [class~='bg-orange-600'], [class~='bg-emerald-500'], [class~='bg-sky-500'], [class~='bg-rose-600'], [class*='bg-rose-600/'], [class*='bg-gradient-to-']) {
     color: #f1f5f9;
     --color-white: #ffffff;
@@ -301,4 +301,88 @@ html.js-reveal [data-reveal-stagger].is-in > * { animation: aura-reveal-item 0.8
     [data-tilt] { transition: none; transform: none !important; }
     [data-spotlight]::after, [data-spotlight]::before { display: none; }
     .aura-progress { display: none; }
+}
+
+/* =====================================================================================
+   DOWNLOAD buttons and rows (movie page). Colour per row comes from --c, set by data-tier.
+   ===================================================================================== */
+.btn-download {
+    position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.6rem 1.2rem; border-radius: 9999px;
+    font-size: 0.75rem; font-weight: 800; letter-spacing: 0.01em; color: #fff;
+    background: linear-gradient(135deg, var(--color-orange-400), var(--color-orange-600));
+    box-shadow: 0 12px 26px -12px color-mix(in srgb, var(--color-orange-500) 90%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transition: transform 0.3s var(--ease-out-expo), box-shadow 0.3s ease;
+}
+.btn-download::after, .dl-go::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.38) 50%, transparent 70%);
+    transform: translateX(-130%); transition: transform 0.75s var(--ease-out-expo);
+}
+.btn-download:hover { transform: translateY(-2px); box-shadow: 0 18px 32px -12px color-mix(in srgb, var(--color-orange-500) 100%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.btn-download:hover::after, .dl-row:hover .dl-go::after { transform: translateX(130%); }
+.btn-download:active { transform: scale(0.97); }
+.btn-download:hover i.fa-download, .dl-row:hover .dl-go i { animation: dl-bounce 0.8s ease-in-out infinite; }
+@keyframes dl-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+
+.dl-row {
+    --c: #8b5cf6;
+    position: relative; display: flex; align-items: center; gap: 0.85rem; width: 100%;
+    padding: 0.7rem 0.8rem; border-radius: 1.1rem; cursor: pointer;
+    border: 1px solid color-mix(in srgb, var(--color-white) 9%, transparent);
+    background: linear-gradient(110deg, color-mix(in srgb, var(--c) 16%, transparent), color-mix(in srgb, var(--color-white) 3%, transparent) 65%);
+    transition: transform 0.3s var(--ease-out-expo), border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.dl-row:hover, .dl-row:focus-visible {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--c) 65%, transparent);
+    box-shadow: 0 16px 32px -18px color-mix(in srgb, var(--c) 90%, transparent);
+}
+.dl-row[data-tier='4k'] { --c: #f59e0b; }
+.dl-row[data-tier='fhd'] { --c: #8b5cf6; }
+.dl-row[data-tier='hd'] { --c: #38bdf8; }
+.dl-row[data-tier='sd'] { --c: #94a3b8; }
+.dl-row[data-tier='tg'] { --c: #29a9eb; }
+.dl-row[data-tier='sub'] { --c: #10b981; }
+
+.dl-badge {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 3.25rem; height: 3.25rem; flex-shrink: 0; border-radius: 0.9rem; color: #fff; line-height: 1;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--c) 95%, #fff 5%), color-mix(in srgb, var(--c) 55%, #000));
+    box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--c) 90%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.dl-badge small { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.12em; opacity: 0.85; }
+.dl-badge b { margin-top: 0.2rem; font-size: 0.95rem; font-weight: 900; }
+
+.dl-chip {
+    font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; padding: 0.12rem 0.45rem; border-radius: 0.4rem;
+    color: var(--color-slate-300); background: color-mix(in srgb, var(--color-white) 8%, transparent);
+}
+.dl-chip-ok { color: var(--color-emerald-400); background: color-mix(in srgb, var(--color-emerald-400) 14%, transparent); }
+
+.dl-go {
+    position: relative; overflow: hidden; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+    min-width: 2.5rem; height: 2.5rem; padding: 0 0.9rem; border-radius: 9999px;
+    font-size: 0.72rem; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 55%, #000));
+    box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--c) 95%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transition: transform 0.3s var(--ease-out-expo);
+}
+.dl-row:hover .dl-go { transform: scale(1.06); }
+@media (max-width: 639px) { .dl-go { padding: 0; width: 2.5rem; } }
+
+.dl-ep {
+    display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.55rem 0.5rem;
+    border-radius: 0.8rem; font-size: 0.75rem; font-weight: 700; color: var(--color-slate-200);
+    border: 1px solid color-mix(in srgb, var(--color-orange-500) 25%, transparent);
+    background: color-mix(in srgb, var(--color-orange-500) 12%, transparent);
+    transition: transform 0.25s var(--ease-out-expo), background 0.25s ease, color 0.25s ease;
+}
+.dl-ep:hover { transform: translateY(-2px); color: #fff; background: linear-gradient(135deg, var(--color-orange-500), var(--color-orange-600)); }
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-download, .dl-row, .dl-go, .dl-ep { transition: none; }
+    .btn-download:hover i.fa-download, .dl-row:hover .dl-go i { animation: none; }
 }
