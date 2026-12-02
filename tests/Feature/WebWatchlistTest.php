@@ -16,8 +16,13 @@ class WebWatchlistTest extends TestCase
     {
         $movie = Movie::create(['title' => 'Film']);
 
-        $this->post('/user/watchlist/toggle', ['movie_id' => $movie->id])->assertRedirect();
+        $this->post('/user/watchlist/toggle', ['movie_id' => $movie->id])->assertRedirect(route('user.auth'));
         $this->assertDatabaseCount('watchlists', 0);
+    }
+
+    public function test_guests_are_sent_to_sign_in_instead_of_an_error(): void
+    {
+        $this->get('/user/profile')->assertRedirect(route('user.auth'));
     }
 
     public function test_toggle_adds_then_removes_and_profile_lists_it(): void

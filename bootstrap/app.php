@@ -22,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/*',
         ]);
         $middleware->trustProxies(at: '*');
+
+        // This site has no route named "login": logged-out visitors go to the user sign-in page.
+        $middleware->redirectGuestsTo(fn (Request $request) => route('user.auth'));
         $middleware->alias(['admin' => AdminBasicAuth::class, 'track' => TrackVisit::class]);
 
         // Check admin credentials BEFORE route-model binding, so guests never learn which IDs exist.
