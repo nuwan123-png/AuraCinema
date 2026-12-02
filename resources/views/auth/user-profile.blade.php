@@ -59,8 +59,9 @@
             width: 100%; height: 100%; border-radius: 30px; background: var(--blue);
             border: 4px solid var(--bg);
             display: flex; align-items: center; justify-content: center;
-            font-size: 50px; font-weight: 800;
+            font-size: 50px; font-weight: 800; overflow: hidden;
         }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .who { padding-bottom: 6px; min-width: 0; }
         .name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         .name { font-size: 28px; font-weight: 800; letter-spacing: -0.3px; margin: 0; }
@@ -202,18 +203,28 @@
         <div class="banner"></div>
 
         <div class="head">
-            <div class="avatar-ring"><div class="avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</div></div>
+            <div class="avatar-ring"><div class="avatar">
+                @if($user->avatarUrl())
+                    <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}">
+                @else
+                    {{ strtoupper(substr($user->name, 0, 1)) }}
+                @endif
+            </div></div>
 
             <div class="who">
                 <div class="name-row">
                     <h1 class="name">{{ $user->name }}</h1>
                     <span class="pro">MEMBER</span>
                 </div>
-                <p class="tagline">Ready for tonight's movie? 🍿</p>
+                <p class="tagline">{{ $user->bio ?: "Ready for tonight's movie? 🍿" }}</p>
                 <p class="email">{{ $user->email }}</p>
 
                 <div class="actions">
-                    <a href="{{ url('/') }}" class="btn btn-primary">
+                    <a href="{{ route('user.profile.edit') }}" class="btn btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+                        Edit profile
+                    </a>
+                    <a href="{{ url('/') }}" class="btn btn-ghost">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
                         Browse movies
                     </a>

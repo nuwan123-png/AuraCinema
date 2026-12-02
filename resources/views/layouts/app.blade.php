@@ -182,7 +182,13 @@
 
             @auth
                 <button type="button" onclick="toggleWebProfileMenu(event)" title="{{ auth()->user()->name }}" class="sb-item w-full">
-                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-xs font-extrabold text-white">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                    <span class="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-xs font-extrabold text-white">
+                        @if(auth()->user()->avatarUrl())
+                            <img src="{{ auth()->user()->avatarUrl() }}" alt="" class="h-full w-full object-cover">
+                        @else
+                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                        @endif
+                    </span>
                     <span data-sb-label class="min-w-0 flex-1 truncate text-left">{{ auth()->user()->name }}</span>
                     <i data-sb-label class="fa-solid fa-chevron-up text-[10px]"></i>
                 </button>
@@ -193,6 +199,9 @@
                     </div>
                     <a href="{{ route('user.profile') }}" class="menu-item flex items-center gap-2.5 !px-3 !py-2 text-xs font-semibold">
                         <i class="fa-solid fa-user text-orange-400"></i><span>My Profile &amp; History</span>
+                    </a>
+                    <a href="{{ route('user.profile.edit') }}" class="menu-item flex items-center gap-2.5 !px-3 !py-2 text-xs font-semibold">
+                        <i class="fa-solid fa-user-pen text-sky-400"></i><span>Edit Profile</span>
                     </a>
                     <form method="POST" action="{{ route('user.logout') }}" class="mt-0.5">
                         @csrf

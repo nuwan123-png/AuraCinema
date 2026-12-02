@@ -6,6 +6,7 @@ use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\Web\WebUserAuthController;
 use App\Http\Controllers\Web\WebWatchHistoryController;
+use App\Http\Controllers\Web\WebProfileController;
 use App\Http\Controllers\Web\WebWatchlistController;
 use App\Models\Movie;
 use App\Services\MediaOptimizer;
@@ -52,6 +53,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/user/logout', [WebUserAuthController::class, 'logout'])->name('user.logout');
     Route::post('/user/watch-history', [WebWatchHistoryController::class, 'store'])->name('user.history.store');
     Route::delete('/user/watch-history/{id}', [WebWatchHistoryController::class, 'destroy'])->name('user.history.destroy');
+    Route::get('/user/profile/edit', [WebProfileController::class, 'edit'])->name('user.profile.edit');
+    Route::put('/user/profile', [WebProfileController::class, 'update'])->middleware('throttle:20,1')->name('user.profile.update');
+    Route::put('/user/profile/password', [WebProfileController::class, 'password'])->middleware('throttle:5,1')->name('user.profile.password');
     Route::post('/user/watchlist/toggle', [WebWatchlistController::class, 'toggle'])->name('user.watchlist.toggle');
 });
 

@@ -309,8 +309,12 @@
                 <!-- Logged-in User Profile Button & Dropdown -->
                 <div class="aura-profile-wrap">
                     <button type="button" class="aura-profile-trigger" onclick="toggleAuraProfileMenu(event)">
-                        <span class="aura-avatar-circle">
-                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                        <span class="aura-avatar-circle" style="overflow:hidden">
+                            @if(auth()->user()->avatarUrl())
+                                <img src="{{ auth()->user()->avatarUrl() }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
+                            @else
+                                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                            @endif
                         </span>
                         <span>{{ auth()->user()->name }}</span>
                         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -329,6 +333,13 @@
                                 <circle cx="12" cy="7" r="4"></circle>
                             </svg>
                             My Profile & History
+                        </a>
+                        <a href="{{ route('user.profile.edit') }}" class="aura-dropdown-item">
+                            <svg width="16" height="16" fill="none" stroke="#38BDF8" stroke-width="2" viewBox="0 0 24 24">
+                                <path d="M12 20h9"></path>
+                                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
+                            </svg>
+                            Edit Profile
                         </a>
                         <form method="POST" action="{{ route('user.logout') }}" style="margin: 0;">
                             @csrf

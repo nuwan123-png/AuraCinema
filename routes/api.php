@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\UserAuthController;
+use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\WatchlistController;
 use App\Http\Controllers\Api\WatchHistoryController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,13 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/user/logout', [UserAuthController::class, 'logout']);
+
+        // Edit profile (name, bio, picture, password)
+        Route::get('/user/profile', [UserProfileController::class, 'show']);
+        Route::put('/user/profile', [UserProfileController::class, 'update'])->middleware('throttle:20,1');
+        Route::post('/user/avatar', [UserProfileController::class, 'avatar'])->middleware('throttle:10,1');
+        Route::delete('/user/avatar', [UserProfileController::class, 'destroyAvatar']);
+        Route::put('/user/password', [UserProfileController::class, 'password'])->middleware('throttle:5,1');
 
         // Flutter app call karana /api/v1/watch-history routes
         Route::get('/watch-history', [WatchHistoryController::class, 'index']);

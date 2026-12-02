@@ -28,11 +28,7 @@ class UserAuthController extends Controller
 
         return response()->json([
             'token' => $token,
-            'user'  => [
-                'id'    => $user->id,
-                'name'  => $user->name,
-                'email' => $user->email,
-            ],
+            'user'  => $user->toProfileArray(),
         ], 201);
     }
 
@@ -55,11 +51,7 @@ class UserAuthController extends Controller
 
         return response()->json([
             'token' => $token,
-            'user'  => [
-                'id'    => $user->id,
-                'name'  => $user->name,
-                'email' => $user->email,
-            ],
+            'user'  => $user->toProfileArray(),
         ]);
     }
 

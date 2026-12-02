@@ -40,6 +40,16 @@ class MediaOptimizer
         return $this->storeOrFail($file, 'cast', 'cast', $base, self::CAST_WIDTH);
     }
 
+    /** Crop a profile picture to a centred square and save it as a 256px WebP. Returns its path. */
+    public function storeAvatar(UploadedFile $file, string $base): string
+    {
+        try {
+            return $this->toSquareWebp($file->getRealPath(), $base, 'avatars', 256);
+        } catch (RuntimeException $e) {
+            throw ValidationException::withMessages(['avatar' => $e->getMessage()]);
+        }
+    }
+
     private function storeOrFail(UploadedFile $file, string $folder, string $errorKey, string $base, int $width): string
     {
         try {
@@ -123,6 +133,45 @@ class MediaOptimizer
         unset($src, $dst);
 
         $rel = $folder.'/'.($base ?: Str::random(32)).'.webp';
+        Storage::disk('public')->put($rel, $binary);
+        MediaStore::publish($rel);
+
+        return $rel;
+    }
+
+    private function toSquareWebp(string $absolutePath, string $base, string $folder, int $size): string
+    {
+        $info = @getimagesize($absolutePath);
+        if (! $info) {
+            throw new RuntimeException('That file is not a valid image.');
+        }
+        [$w, $h] = $info;
+        if ($w * $h > self::MAX_PIXELS) {
+            throw new RuntimeException('That picture is too large (max ~24 megapixels).');
+        }
+
+        $src = @imagecreatefromstring((string) file_get_contents($absolutePath));
+        if (! $src) {
+            throw new RuntimeException('That picture could not be read.');
+        }
+
+        // Centre crop to a square, then shrink.
+        $side = min($w, $h);
+        $sx = (int) floor(($w - $side) / 2);
+        $sy = (int) floor(($h - $side) / 2);
+        $out = min($size, $side);
+
+        $dst = imagecreatetruecolor($out, $out);
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
+        imagecopyresampled($dst, $src, 0, 0, $sx, $sy, $out, $out, $side, $side);
+
+        ob_start();
+        imagewebp($dst, null, 82);
+        $binary = (string) ob_get_clean();
+        unset($src, $dst);
+
+        $rel = $folder.'/'.$base.'.webp';
         Storage::disk('public')->put($rel, $binary);
         MediaStore::publish($rel);
 
