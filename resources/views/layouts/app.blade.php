@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b0e17">
+    {{-- Installable web app: Android/desktop read the manifest, iPhone/iPad use the Apple tags ("Add to Home Screen"). --}}
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/images/pwa/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="AuraCinema">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     {{-- Runs before first paint: restores the saved theme / sidebar state so the page never flashes the wrong colours. --}}
     <script>
         (function () {
@@ -301,6 +308,47 @@
             </div>
         </div>
     @endif
+
+    {{-- iPhone / iPad hint: shown only in a browser (not inside the installed app), once dismissed it stays hidden. --}}
+    <div id="auraIosInstall" hidden role="dialog" aria-label="Add AuraCinema to your Home Screen"
+         style="position: fixed; left: 0.75rem; right: 0.75rem; bottom: calc(0.75rem + env(safe-area-inset-bottom)); z-index: 9000; max-width: 26rem; margin: 0 auto;"
+         class="on-dark rounded-2xl border border-white/15 bg-[#12121a]/95 p-3.5 text-slate-200 shadow-2xl shadow-black/80">
+        <div class="flex items-start gap-3">
+            <img src="/images/pwa/icon-192.png" alt="" width="44" height="44" class="h-11 w-11 shrink-0 rounded-xl">
+            <div class="min-w-0 flex-1 text-sm leading-snug">
+                <p class="font-bold text-white">AuraCinema App එකක් ලෙස දාගන්න</p>
+                <p class="mt-0.5 text-xs text-slate-300">
+                    Safari හි <span class="font-bold text-amber-300">Share</span>
+                    <span aria-hidden="true">⬆️</span> ඔබා
+                    <span class="font-bold text-emerald-400">Add to Home Screen</span> තෝරන්න.
+                </p>
+            </div>
+            <button type="button" id="auraIosInstallClose" aria-label="Close"
+                    class="cursor-pointer flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-slate-300 hover:bg-orange-500 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // iPhone/iPad install hint (iOS has no install button, so we show where to tap).
+        (function () {
+            var box = document.getElementById('auraIosInstall');
+            if (!box) return;
+            var ua = navigator.userAgent || '';
+            var isIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+            var installed = window.navigator.standalone === true ||
+                (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+            var dismissed = false;
+            try { dismissed = localStorage.getItem('aura_ios_install_hidden') === '1'; } catch (e) {}
+            if (!isIos || installed || dismissed) return;
+            setTimeout(function () { box.hidden = false; }, 8000); // after the welcome notice
+            document.getElementById('auraIosInstallClose').addEventListener('click', function () {
+                box.hidden = true;
+                try { localStorage.setItem('aura_ios_install_hidden', '1'); } catch (e) {}
+            });
+        })();
+    </script>
 
     <script>
         // Welcome notice: only the first time the website opens in this tab/visit. Coming back to Home later does not show it again.
