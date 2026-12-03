@@ -368,7 +368,7 @@
 
     @if($movie->gallery_items)
         {{-- Gallery: pictures slide sideways; click one to see it large. --}}
-        <section data-reveal data-spotlight class="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="gallery" data-row aria-label="{{ $movie->title }} pictures">
+        <section data-reveal data-spotlight class="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="gallery" data-row data-auto aria-label="{{ $movie->title }} pictures">
             <div class="mb-4 flex items-center justify-between gap-3">
                 <h2 class="border-l-4 border-orange-500 pl-3 text-base font-bold uppercase tracking-wide text-orange-400">Gallery</h2>
                 <div class="flex gap-2">
@@ -582,28 +582,28 @@
                 .aura-ring::before {
                     content: '';
                     position: absolute; inset: 0; border-radius: inherit;
-                    background: conic-gradient(from 0deg, transparent 0 50%, var(--color-orange-400) 82%, #fff 100%);
-                    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
-                    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+                    border: 3px solid transparent;
+                    border-top-color: var(--color-orange-400);
+                    border-right-color: rgba(255, 255, 255, 0.75);
                     animation: auraRingSpin 1.1s linear infinite;
+                    will-change: transform;
                 }
                 .aura-ring-dash {
                     position: absolute; inset: -0.7rem; border-radius: 9999px;
                     border: 2px dashed rgba(255, 255, 255, 0.16);
-                    animation: auraRingSpin 16s linear infinite reverse;
                 }
                 .aura-ring-core {
                     position: absolute; inset: 0.55rem; border-radius: 9999px; display: grid; place-items: center;
                     background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
                     border: 1px solid rgba(255, 255, 255, 0.16);
-                    box-shadow: 0 0 34px -4px color-mix(in srgb, var(--color-orange-500) 85%, transparent), inset 0 0 16px rgba(255, 255, 255, 0.06);
-                    animation: auraPlayPulse 1.8s ease-in-out infinite;
+                    box-shadow: 0 0 26px -4px color-mix(in srgb, var(--color-orange-500) 85%, transparent);
                 }
-                .aura-glow-breath { animation: auraGlowBreath 2.6s ease-in-out infinite; }
-                .aura-progress-bar { animation: auraProgressSlide 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+                .aura-progress-bar { animation: auraProgressSlide 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite; will-change: transform; }
+                /* The loader sits on top of a playing video: keep it cheap to paint (no blur, no live shadows). */
+                #auraPlayerLoader { contain: layout paint; }
 
                 @media (prefers-reduced-motion: reduce) {
-                    .aura-ring::before, .aura-ring-dash, .aura-ring-core, .aura-glow-breath, .aura-progress-bar {
+                    .aura-ring::before, .aura-progress-bar {
                         animation: none !important;
                     }
                 }
@@ -655,9 +655,9 @@
                      class="on-dark pointer-events-none absolute inset-0 z-20 hidden flex-col items-center justify-center overflow-hidden bg-[#07060f]/95 px-4 text-center transition-opacity duration-300">
                     @if($movie->image)
                         <img src="{{ $movie->poster_url }}" alt="" aria-hidden="true" width="48" height="72" loading="lazy" decoding="async"
-                             class="absolute inset-0 h-full w-full scale-125 object-cover opacity-25 blur-2xl">
+                             class="absolute inset-0 h-full w-full object-cover opacity-20">
                     @endif
-                    <div class="aura-glow-breath absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-500/25 blur-3xl"></div>
+                    <div class="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full" style="background: radial-gradient(circle, rgba(249,115,22,.28), transparent 70%)"></div>
                     <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/50"></div>
 
                     <div class="relative z-10 flex flex-col items-center">
@@ -1295,7 +1295,7 @@
                         if (activeEl && activeEl.tagName === 'IFRAME' && embedContainer.contains(activeEl)) {
                             auraPlayClickTriggered = true;
                             if (typeof auraShowLoaderFn === 'function') {
-                                auraShowLoaderFn(currentTitle, 4200);
+                                auraShowLoaderFn(currentTitle, 1500);
                             }
                         }
                     }, 50);
