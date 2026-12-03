@@ -254,7 +254,7 @@
         <!-- Centered Welcome Notice Modal -->
         <div id="auraWelcomePopup" data-autoclose="5000"
              onclick="if (event.target === this) closeAuraPopup()"
-             style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px); padding: 1rem;">
+             style="position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px); padding: 1rem;">
             <div class="on-dark relative w-full overflow-hidden rounded-3xl border border-orange-500/35 bg-[#12121a] p-5 text-slate-200 shadow-2xl shadow-black/90"
                  style="max-width: 26rem; width: 100%;">
                 <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400"></div>
@@ -303,6 +303,19 @@
     @endif
 
     <script>
+        // Welcome notice: only the first time the website opens in this tab/visit. Coming back to Home later does not show it again.
+        (function () {
+            var popup = document.getElementById('auraWelcomePopup');
+            if (!popup) return;
+            var seen = false;
+            try {
+                seen = sessionStorage.getItem('aura_welcome_seen') === '1';
+                sessionStorage.setItem('aura_welcome_seen', '1');
+            } catch (e) {}
+            if (seen) popup.remove();
+            else popup.style.display = 'flex';
+        })();
+
         function closeAuraPopup() {
             const popup = document.getElementById('auraWelcomePopup');
             if (popup) {
