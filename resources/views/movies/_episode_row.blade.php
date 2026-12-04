@@ -1,6 +1,7 @@
 <div data-episode-row class="grid grid-cols-1 gap-2 rounded-md border border-white/10 bg-black/30 p-2.5 sm:grid-cols-12 sm:items-center">
     <div class="sm:col-span-1">
         <input type="number"
+               data-episode-number
                name="episodes[{{ $i }}][number]"
                value="{{ $number ?? '' }}"
                min="1"

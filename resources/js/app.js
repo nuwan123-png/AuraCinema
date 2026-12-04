@@ -144,7 +144,8 @@ if (episodesToggle) {
     const addRow = (number) => {
         const fragment = template.content.cloneNode(true);
         fragment.querySelectorAll('[name]').forEach((el) => (el.name = el.name.replace('__i__', String(counter))));
-        fragment.querySelector('[data-episode-number]').value = number;
+        const numberInput = fragment.querySelector('[data-episode-number]') || fragment.querySelector('input[type=number]');
+        if (numberInput) numberInput.value = number;
         list.appendChild(fragment);
         counter += 1;
         return list.lastElementChild;
@@ -154,7 +155,7 @@ if (episodesToggle) {
         sync();
         if (episodesToggle.checked && list.children.length === 0) addRow(1);
     });
-    panel.querySelector('[data-episode-add]').addEventListener('click', () => addRow(nextNumber()).querySelector('input[type=url], input[type=text]').focus());
+    panel.querySelector('[data-episode-add]').addEventListener('click', () => addRow(nextNumber())?.querySelector('input[type=url]')?.focus());
     panel.querySelector('[data-episode-bulk]').addEventListener('click', () => {
         const count = Math.min(200, Math.max(1, parseInt(bulkInput.value, 10) || 0));
         for (let i = 0; i < count; i += 1) addRow(nextNumber());

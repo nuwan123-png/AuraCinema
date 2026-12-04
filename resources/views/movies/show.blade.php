@@ -368,7 +368,7 @@
 
     @if($movie->gallery_items)
         {{-- Gallery: pictures slide sideways; click one to see it large. --}}
-        <section data-reveal data-spotlight class="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="gallery" data-row data-auto aria-label="{{ $movie->title }} pictures">
+        <section data-reveal data-spotlight class="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="gallery" data-row data-auto data-auto-always aria-label="{{ $movie->title }} pictures">
             <div class="mb-4 flex items-center justify-between gap-3">
                 <h2 class="border-l-4 border-orange-500 pl-3 text-base font-bold uppercase tracking-wide text-orange-400">Gallery</h2>
                 <div class="flex gap-2">
