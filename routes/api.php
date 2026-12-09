@@ -16,6 +16,12 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/user/logout', [UserAuthController::class, 'logout']);
 
+        // Plan + the download gate (the app never gets a raw download link from the movie API).
+        Route::get('/user/plan', [\App\Http\Controllers\PlanController::class, 'show']);
+        Route::post('/movies/{movie}/download', [\App\Http\Controllers\DownloadController::class, 'api'])
+            ->middleware('throttle:downloads')
+            ->whereNumber('movie');
+
         // Edit profile (name, bio, picture, password)
         Route::get('/user/profile', [UserProfileController::class, 'show']);
         Route::put('/user/profile', [UserProfileController::class, 'update'])->middleware('throttle:20,1');

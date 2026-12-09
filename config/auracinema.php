@@ -22,6 +22,35 @@ return [
     // Time zone used for "today" in the visitor stats (the server itself runs in UTC).
     'stats_timezone' => env('STATS_TIMEZONE', 'Asia/Colombo'),
 
+    // ---- Accounts, plans and downloads -------------------------------------------------------------
+    // Wrong passwords in a row before sign-in is disabled, and for how many minutes.
+    'login_max_attempts' => (int) env('LOGIN_MAX_ATTEMPTS', 3),
+    'login_lock_minutes' => (int) env('LOGIN_LOCK_MINUTES', 15),
+    // Wrong admin passwords (per IP) before the admin area refuses that IP for the same lock time.
+    'admin_max_attempts' => (int) env('ADMIN_MAX_ATTEMPTS', 3),
+
+    'plans' => [
+        'free' => [
+            'name' => 'Free',
+            // How many different movies / episodes a free account may download ...
+            'download_limit' => (int) env('FREE_DOWNLOAD_LIMIT', 2),
+            // ... per "month" (resets on the 1st, Sri Lanka time) or "lifetime" (never resets).
+            'download_period' => env('FREE_DOWNLOAD_PERIOD', 'month'),
+        ],
+        'premium' => [
+            'name' => 'Premium',
+            'price_monthly_lkr' => (int) env('PREMIUM_PRICE_MONTHLY_LKR', 500),
+            'price_yearly_lkr' => (int) env('PREMIUM_PRICE_YEARLY_LKR', 4500),
+        ],
+    ],
+
+    // Burst protection for the download gate (premium too): downloads started per minute, per account.
+    'download_rate_per_minute' => (int) env('DOWNLOAD_RATE_PER_MINUTE', 10),
+
+    // Old app versions read raw download links from the movie API. Keep this false so the limits cannot be skipped;
+    // set true only for a short time while you wait for everyone to receive the app update.
+    'legacy_download_urls' => (bool) env('LEGACY_DOWNLOAD_URLS', false),
+
     // What a title can be (the value is stored in movies.type).
     'types' => [
         'movie' => 'Movie',

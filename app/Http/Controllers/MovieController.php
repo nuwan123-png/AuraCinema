@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\OptimizeTrailer;
 use App\Models\Episode;
 use App\Models\Movie;
+use App\Support\DownloadLinks;
 use App\Services\MediaOptimizer;
 use App\Support\EmbedUrl;
 use App\Support\MediaStore;
@@ -258,6 +259,12 @@ class MovieController extends Controller
 
         $movie->load(['episodes' => fn ($q) => $q->orderBy('number')]);
 
+        $legacy = (bool) config('auracinema.legacy_download_urls');
+        $downloadOptions = collect(DownloadLinks::options($movie))
+            ->map(fn ($o) => ['key' => $o['key'], 'label' => $o['label'], 'badge' => $o['badge'], 'direct' => $o['direct']])
+            ->when(filled($movie->telegram_url), fn ($c) => $c->push(['key' => 'telegram', 'label' => 'Telegram', 'badge' => 'TG', 'direct' => false]))
+            ->values();
+
         return response()->json([
             'id' => $movie->id,
             'title' => $movie->title,
@@ -275,12 +282,16 @@ class MovieController extends Controller
             'trailer_url' => $movie->trailer_url,
             'trailer_embed_url' => $movie->trailer_embed_url,
             'subtitle_url' => $movie->subtitle_url,
-            'downloads' => [
+            // Raw download links are NOT sent: the app asks POST /api/v1/movies/{id}/download (signed-in, quota-checked).
+            // LEGACY_DOWNLOAD_URLS=true brings the old fields back for app versions that do not know the gate yet.
+            'downloads' => $legacy ? [
                 '480p' => $movie->download_480p,
                 '720p' => $movie->download_720p,
                 '1080p' => $movie->download_1080p,
                 'telegram' => $movie->telegram_url,
-            ],
+            ] : ['480p' => null, '720p' => null, '1080p' => null, 'telegram' => null],
+            'download_gate' => true,
+            'download_options' => $downloadOptions,
             'gallery' => $movie->gallery ?: [],
             'cast_members' => $movie->cast_members ?: [],
             'episodes' => $movie->episodes->map(fn ($ep) => [
@@ -288,8 +299,10 @@ class MovieController extends Controller
                 'number' => $ep->number,
                 'url' => $ep->url,
                 'subtitle_url' => $ep->subtitle_url,
-                'download_url' => $ep->download_url,
-                'telegram_url' => $ep->telegram_url,
+                'download_url' => $legacy ? $ep->download_url : null,
+                'telegram_url' => $legacy ? $ep->telegram_url : null,
+                'download_key' => DownloadLinks::episodeUrl($ep) ? 'ep-'.$ep->id : null,
+                'telegram_key' => filled($ep->telegram_url) ? 'ep-'.$ep->id.'-tg' : null,
             ])->values(),
         ]);
     }

@@ -28,7 +28,20 @@ Route::middleware(['throttle:60,1', 'admin'])->group(function () {
     Route::resource('movies', MovieController::class)->except(['index', 'show']);
     Route::get('/requests', [RequestController::class, 'index'])->name('requests.index');
     Route::delete('/requests/{movieRequest}', [RequestController::class, 'destroy'])->name('requests.destroy');
+
+    // Accounts: give / remove Premium, unlock a locked sign-in.
+    Route::get('/admin/users', [\App\Http\Controllers\Admin\UserAdminController::class, 'index'])->name('admin.users');
+    Route::post('/admin/users/{user}/premium', [\App\Http\Controllers\Admin\UserAdminController::class, 'grant'])->name('admin.users.grant');
+    Route::delete('/admin/users/{user}/premium', [\App\Http\Controllers\Admin\UserAdminController::class, 'revoke'])->name('admin.users.revoke');
+    Route::post('/admin/users/{user}/unlock', [\App\Http\Controllers\Admin\UserAdminController::class, 'unlock'])->name('admin.users.unlock');
 });
+
+// Free vs Premium (public) and the download gate (sign-in required).
+Route::get('/plans', [\App\Http\Controllers\PlanController::class, 'index'])->name('plans');
+Route::get('/movies/{movie}/download/{key}', [\App\Http\Controllers\DownloadController::class, 'web'])
+    ->middleware(['auth', 'throttle:downloads'])
+    ->where('key', '[A-Za-z0-9\-]+')
+    ->name('movies.download');
 
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap']);
 Route::get('/robots.txt', [SeoController::class, 'robots']);

@@ -128,6 +128,10 @@
                 <i class="fa-solid fa-lightbulb w-5 text-center"></i><span data-sb-label>Suggestion</span>
             </a>
 
+            <a href="{{ route('plans') }}" title="Premium" class="{{ $sbItem(request()->routeIs('plans')) }}">
+                <i class="fa-solid fa-crown w-5 text-center text-amber-300"></i><span data-sb-label>Premium</span>
+            </a>
+
             {{-- Genre --}}
             <details data-menu class="sb-menu">
                 <summary class="{{ $sbItem((bool) request('genre')) }} cursor-pointer list-none [&::-webkit-details-marker]:hidden" title="Genre">
@@ -167,6 +171,7 @@
                 <a href="{{ route('movies.incomplete') }}" title="Incomplete" class="{{ $sbItem(request()->routeIs('movies.incomplete')) }}"><i class="fa-solid fa-triangle-exclamation w-5 text-center"></i><span data-sb-label>Incomplete</span></a>
                 <a href="{{ route('requests.index') }}" title="Requests" class="{{ $sbItem(request()->routeIs('requests.index')) }}"><i class="fa-solid fa-inbox w-5 text-center"></i><span data-sb-label>Requests</span></a>
                 <a href="{{ route('admin.stats') }}" title="Stats" class="{{ $sbItem(request()->routeIs('admin.stats')) }}"><i class="fa-solid fa-chart-line w-5 text-center"></i><span data-sb-label>Stats</span></a>
+                <a href="{{ route('admin.users') }}" title="Users" class="{{ $sbItem(request()->routeIs('admin.users')) }}"><i class="fa-solid fa-users w-5 text-center"></i><span data-sb-label>Users</span></a>
                 <a href="{{ route('movies.create') }}" title="Add movie" class="btn-aura mt-2 w-full !rounded-2xl !py-2.5"><i class="fa-solid fa-plus"></i><span data-sb-label>Add movie</span></a>
                 @php($isAppUpdating = \App\Models\AppSetting::getValue('app_update_active', '0') === '1')
 <form method="POST" action="{{ route('admin.app-update.toggle') }}" class="inline-flex">

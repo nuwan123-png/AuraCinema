@@ -11,18 +11,6 @@
 @endpush
 
 @php
-    $toMobileDownloadUrl = function (?string $rawUrl): ?string {
-        $url = trim((string) $rawUrl);
-        if ($url === '') {
-            return null;
-        }
-        return preg_replace(
-            '~(https?://(?:www\.)?(?:streamtape\.[a-z]+|stape\.[a-z]+|strcloud\.[a-z]+))/e/~i',
-            '$1/v/',
-            $url
-        ) ?? $url;
-    };
-
     $toEmbedStreamtapeUrl = function (?string $rawUrl): ?string {
         $url = trim((string) $rawUrl);
         if ($url === '') {
@@ -35,71 +23,19 @@
         ) ?? $url;
     };
 
-    $isDirectFileUrl = function (?string $rawUrl): bool {
-        $path = strtolower((string) parse_url((string) $rawUrl, PHP_URL_PATH));
-        return str_ends_with($path, '.mp4')
-            || str_ends_with($path, '.mkv')
-            || str_ends_with($path, '.webm')
-            || str_ends_with($path, '.mov')
-            || str_contains(strtolower((string) $rawUrl), '.r2.dev/');
-    };
-
     $safeFileBase = \Illuminate\Support\Str::slug($movie->title) ?: 'auracinema-movie';
 
-    $quickDownloads = [];
-    if (filled($movie->download_1080p)) {
-        $u = $toMobileDownloadUrl($movie->download_1080p);
-        $quickDownloads[] = [
-            'label' => '1080p FHD',
-            'badge' => 'FHD',
-            'url' => $u,
-            'direct' => $isDirectFileUrl($u),
-            'filename' => $safeFileBase.'-1080p.mp4',
-        ];
-    }
-    if (filled($movie->download_720p)) {
-        $u = $toMobileDownloadUrl($movie->download_720p);
-        $quickDownloads[] = [
-            'label' => '720p HD',
-            'badge' => 'HD',
-            'url' => $u,
-            'direct' => $isDirectFileUrl($u),
-            'filename' => $safeFileBase.'-720p.mp4',
-        ];
-    }
-    if (filled($movie->download_480p)) {
-        $u = $toMobileDownloadUrl($movie->download_480p);
-        $quickDownloads[] = [
-            'label' => '480p SD',
-            'badge' => 'SD',
-            'url' => $u,
-            'direct' => $isDirectFileUrl($u),
-            'filename' => $safeFileBase.'-480p.mp4',
-        ];
-    }
-    if (filled($movie->stream_url)) {
-        $u = $toMobileDownloadUrl($movie->stream_url);
-        $alreadyAdded = collect($quickDownloads)->contains(fn ($d) => $d['url'] === $u);
-        if (! $alreadyAdded) {
-            $quickDownloads[] = [
-                'label' => 'Direct MP4',
-                'badge' => 'MP4',
-                'url' => $u,
-                'direct' => $isDirectFileUrl($u),
-                'filename' => $safeFileBase.'.mp4',
-            ];
-        }
-    }
-    if (empty($quickDownloads) && filled($movie->embed_url)) {
-        $u = $toMobileDownloadUrl($movie->embed_url);
-        $quickDownloads[] = [
-            'label' => 'Download Movie',
-            'badge' => 'HD',
-            'url' => $u,
-            'direct' => $isDirectFileUrl($u),
-            'filename' => $safeFileBase.'.mp4',
-        ];
-    }
+    // Official downloads go through the download gate (sign-in + free/premium quota): the page only knows
+    // the gate address, never the real file link.
+    $quickDownloads = collect(\App\Support\DownloadLinks::options($movie))
+        ->map(fn ($o) => [
+            'label' => $o['label'],
+            'badge' => $o['badge'],
+            'url' => route('movies.download', ['movie' => $movie->id, 'key' => $o['key']]),
+            'direct' => $o['direct'],
+            'filename' => $o['filename'],
+        ])->all();
+    $tgGateUrl = route('movies.download', ['movie' => $movie->id, 'key' => 'telegram']);
 
     $tgAddedAt = $movie->telegram_added_at ? \Illuminate\Support\Carbon::parse($movie->telegram_added_at) : $movie->created_at;
     $isTgExpired = $tgAddedAt && $tgAddedAt->copy()->addWeeks(2)->isPast();
@@ -251,7 +187,6 @@
                         @endphp
                         <a href="{{ $primaryDl['url'] }}"
                            data-dl-notice
-                           @if($primaryDl['direct']) data-dl-filename="{{ $primaryDl['filename'] }}" @endif
                            target="_blank"
                            rel="noopener noreferrer"
                            class="btn-download">
@@ -261,7 +196,7 @@
                         <button type="button"
                                 data-tg-download
                                 data-tg-title="{{ $movie->title }}"
-                                data-tg-target="{{ $isTgExpired ? $waRequestUrl : $movie->telegram_url }}"
+                                data-tg-target="{{ $isTgExpired ? $waRequestUrl : $tgGateUrl }}"
                                 data-tg-expired="{{ $isTgExpired ? '1' : '0' }}"
                                 class="btn-download">
                             <i class="fa-brands fa-telegram"></i> Download
@@ -437,9 +372,8 @@
                     @php
                         $epEmbedRaw = \App\Support\EmbedUrl::normalize($episode->url) ?: $episode->url;
                         $epEmbed = $toEmbedStreamtapeUrl($epEmbedRaw);
-                        $epRawDl = filled($episode->download_url) ? $episode->download_url : $episode->url;
-                        $epDlUrl = $toMobileDownloadUrl($epRawDl);
-                        $epIsDirect = $isDirectFileUrl($epDlUrl);
+                        $epHasDl = \App\Support\DownloadLinks::episodeUrl($episode) !== null;
+                        $epDlUrl = $epHasDl ? route('movies.download', ['movie' => $movie->id, 'key' => 'ep-'.$episode->id]) : null;
                     @endphp
                     <div class="flex flex-col rounded-md bg-white/5 p-2 ring-1 ring-white/10">
                         {{-- 1. Watch Button --}}
@@ -457,7 +391,6 @@
                         @if(!empty($epDlUrl))
                             <a href="{{ $epDlUrl }}"
                                data-dl-notice
-                               @if($epIsDirect) data-dl-filename="{{ $safeFileBase }}-ep-{{ $episode->number }}.mp4" @endif
                                target="_blank"
                                rel="noopener noreferrer"
                                class="mt-2 flex w-full items-center justify-center gap-1.5 rounded bg-blue-600/20 py-1.5 text-xs font-medium text-blue-400 transition hover:bg-blue-600 hover:text-white">
@@ -476,7 +409,7 @@
                             <button type="button"
                                     data-tg-download
                                     data-tg-title="{{ $movie->title }} - Ep {{ $episode->number }}"
-                                    data-tg-target="{{ $isEpTgExpired ? $epWaUrl : $episode->telegram_url }}"
+                                    data-tg-target="{{ $isEpTgExpired ? $epWaUrl : route('movies.download', ['movie' => $movie->id, 'key' => 'ep-'.$episode->id.'-tg']) }}"
                                     data-tg-expired="{{ $isEpTgExpired ? '1' : '0' }}"
                                     class="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded bg-sky-500/20 py-1.5 text-xs font-medium text-sky-400 transition hover:bg-sky-500 hover:text-white">
                                 <i class="fa-brands fa-telegram"></i> Telegram
@@ -703,6 +636,8 @@
                             <i class="fa-solid fa-hard-drive text-orange-500"></i> Select Quality &amp; Download
                         </h3>
 
+                        @include('movies._download_notice')
+
                         <div data-reveal-stagger class="space-y-3">
                             @foreach($quickDownloads as $dl)
                                 @php
@@ -717,7 +652,6 @@
                                 @endphp
                                 <a href="{{ $dl['url'] }}"
                                    data-dl-notice
-                                   @if($dl['direct']) data-dl-filename="{{ $dl['filename'] }}" @endif
                                    target="_blank"
                                    rel="noopener noreferrer"
                                    data-tier="{{ $dlTier }}"
@@ -741,7 +675,7 @@
                                 <button type="button"
                                         data-tg-download
                                         data-tg-title="{{ $movie->title }}"
-                                        data-tg-target="{{ $isTgExpired ? $waRequestUrl : $movie->telegram_url }}"
+                                        data-tg-target="{{ $isTgExpired ? $waRequestUrl : $tgGateUrl }}"
                                         data-tg-expired="{{ $isTgExpired ? '1' : '0' }}"
                                         data-tier="tg"
                                         class="dl-row group w-full text-left">

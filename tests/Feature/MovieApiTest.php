@@ -19,7 +19,10 @@ class MovieApiTest extends TestCase
             'embed_url' => 'https://embed.example/abc', 'download_720p' => 'https://dl.example/720',
         ]);
 
-        $this->getJson("/api/v1/movies/{$movie->id}")->assertOk()
+        $response = $this->getJson("/api/v1/movies/{$movie->id}");
+        $this->assertStringNotContainsString('dl.example', $response->getContent());
+
+        $response->assertOk()
             ->assertJsonStructure([
                 'id', 'title', 'description', 'image', 'year', 'type', 'genre', 'language',
                 'watch_with_sub', 'embed_url', 'stream_url', 'trailer_url', 'subtitle_url',
@@ -27,6 +30,17 @@ class MovieApiTest extends TestCase
                 'gallery', 'cast_members', 'episodes',
             ])
             ->assertJsonPath('title', 'App Film')
+            // The raw link is hidden behind the download gate (see DownloadGateTest).
+            ->assertJsonPath('downloads.720p', null)
+            ->assertJsonPath('download_options.0.key', '720p');
+    }
+
+    public function test_legacy_flag_brings_the_raw_links_back_for_old_apps(): void
+    {
+        config(['auracinema.legacy_download_urls' => true]);
+        $movie = Movie::create(['title' => 'Old App Film', 'type' => 'movie', 'download_720p' => 'https://dl.example/720']);
+
+        $this->getJson("/api/v1/movies/{$movie->id}")->assertOk()
             ->assertJsonPath('downloads.720p', 'https://dl.example/720');
     }
 

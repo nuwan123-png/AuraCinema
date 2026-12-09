@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\WatchHistory;
+use App\Services\LoginGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -59,20 +60,28 @@ class WebUserAuthController extends Controller
         return redirect('/');
     }
 
-    public function login(Request $request)
+    public function login(Request $request, LoginGuard $guard)
     {
         $credentials = $request->validate([
             'email'    => 'required|email',
             'password' => 'required|string',
         ]);
 
+        // Too many wrong passwords: sign-in is disabled, even for the right password.
+        if (($seconds = $guard->lockedSeconds($credentials['email'])) > 0) {
+            return back()->withErrors(['email' => $guard->lockedMessage($seconds)])->onlyInput('email');
+        }
+
         if (Auth::attempt($credentials, true)) {
+            $guard->clear($credentials['email']);
             $request->session()->regenerate();
             return redirect()->intended('/');
         }
 
+        $triesLeft = $guard->fail($credentials['email']);
+
         return back()
-            ->withErrors(['email' => 'Email හෝ Password වැරදියි.'])
+            ->withErrors(['email' => $guard->wrongMessage($triesLeft)])
             ->onlyInput('email');
     }
 

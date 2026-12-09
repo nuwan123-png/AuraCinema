@@ -64,6 +64,22 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by('login-ip|'.$request->ip())->response($tooMany),
         ]);
 
+        // Download gate: burst protection per account (and per IP), applied to premium accounts too.
+        $tooManyDownloads = function (Request $request, array $headers) {
+            $message = 'Too many downloads started at once. Please wait a minute and try again.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 429, $headers)
+                : response($message, 429, $headers);
+        };
+
+        RateLimiter::for('downloads', fn (Request $request) => [
+            Limit::perMinute((int) config('auracinema.download_rate_per_minute', 10))
+                ->by('dl-user|'.($request->user()?->id ?? $request->ip()))
+                ->response($tooManyDownloads),
+            Limit::perMinute(60)->by('dl-ip|'.$request->ip())->response($tooManyDownloads),
+        ]);
+
         RateLimiter::for('user-register', fn (Request $request) => [
             Limit::perMinute(5)->by('register-ip|'.$request->ip())->response($tooMany),
         ]);

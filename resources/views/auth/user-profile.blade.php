@@ -95,6 +95,15 @@
         .stat:hover { transform: translateY(-3px); }
         .stat b { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; }
         .stat span { display: block; margin-top: 3px; font-size: 11px; color: rgba(255, 255, 255, 0.55); font-weight: 600; }
+        .plan-card {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            margin-top: 12px; padding: 12px 16px; border-radius: 16px; text-decoration: none; color: #fff;
+            background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); font-size: 13px;
+        }
+        .plan-card b { font-size: 14px; }
+        .plan-card small { display: block; margin-top: 2px; color: rgba(255, 255, 255, 0.6); font-size: 12px; }
+        .plan-card em { font-style: normal; font-weight: 800; color: #fbbf24; font-size: 12px; white-space: nowrap; }
+        .plan-card.is-premium { background: linear-gradient(90deg, rgba(251, 191, 36, 0.16), rgba(16, 185, 129, 0.12)); border-color: rgba(251, 191, 36, 0.35); }
         .stat.active { background: var(--blue); border-color: transparent; box-shadow: 0 10px 26px rgba(37, 99, 235, 0.45); }
         .stat.active span { color: rgba(255, 255, 255, 0.85); }
         .stat.static { cursor: default; }
@@ -249,6 +258,20 @@
                 <button type="button" class="stat" data-go="history"><b>{{ $history->count() }}</b><span>Watched</span></button>
                 <div class="stat static"><b>{{ $hoursLabel }}</b><span>Hours</span></div>
             </div>
+            @php $planSummary = app(\App\Services\DownloadQuota::class)->summary($user); @endphp
+            <a href="{{ route('plans') }}" class="plan-card {{ $planSummary['unlimited'] ? 'is-premium' : '' }}">
+                <span>
+                    <b>{{ $planSummary['unlimited'] ? 'Premium plan' : 'Free plan' }}</b>
+                    <small>
+                        @if($planSummary['unlimited'])
+                            Unlimited downloads@if($user->premium_until) &middot; until {{ $user->premium_until->format('d M Y') }}@endif
+                        @else
+                            {{ $planSummary['remaining'] }} of {{ $planSummary['limit'] }} downloads left{{ $planSummary['period'] === 'month' ? ' this month' : '' }}
+                        @endif
+                    </small>
+                </span>
+                <em>{{ $planSummary['unlimited'] ? 'Manage' : 'Go Premium' }} &rarr;</em>
+            </a>
         </div>
 
         <div class="tabs" role="tablist">

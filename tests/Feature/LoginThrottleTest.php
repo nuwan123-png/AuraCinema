@@ -12,6 +12,15 @@ class LoginThrottleTest extends TestCase
 
     private const TOO_MANY = 'Too many attempts. Please wait a minute and try again.';
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The 3-wrong-passwords account lock (see LoginLockoutTest) would trigger before these per-minute
+        // limits, so switch it off here to keep testing the throttle on its own.
+        config(['auracinema.login_max_attempts' => 1000]);
+    }
+
     public function test_api_login_is_blocked_after_five_wrong_passwords_for_one_email(): void
     {
         User::factory()->create(['email' => 'victim@aura.lk']);
