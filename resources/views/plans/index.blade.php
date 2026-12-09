@@ -49,7 +49,7 @@
                 <span class="absolute right-4 top-4 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-black">Best value</span>
                 <h2 class="text-lg font-extrabold"><i class="fa-solid fa-crown mr-1 text-amber-300"></i> {{ $premium['name'] }}</h2>
                 <p class="mt-1 text-3xl font-extrabold">Rs. {{ number_format($premium['price_monthly_lkr']) }}<span class="text-sm font-semibold text-slate-400"> / month</span></p>
-                <p class="text-xs text-slate-400">or Rs. {{ number_format($premium['price_yearly_lkr']) }} / year@if($yearlySaving > 0) &middot; save Rs. {{ number_format($yearlySaving) }}@endif</p>
+                <p class="text-xs text-slate-400">or Rs. {{ number_format($premium['price_yearly_lkr']) }} / year @if($yearlySaving > 0) &middot; save Rs. {{ number_format($yearlySaving) }}@endif</p>
                 <ul class="mt-5 space-y-2 text-sm text-slate-200">
                     <li><i class="fa-solid fa-check mr-2 text-emerald-400"></i> Everything in Free</li>
                     <li><i class="fa-solid fa-check mr-2 text-emerald-400"></i> <b>Unlimited downloads</b> (all qualities, all episodes)</li>

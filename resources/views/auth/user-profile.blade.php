@@ -264,7 +264,7 @@
                     <b>{{ $planSummary['unlimited'] ? 'Premium plan' : 'Free plan' }}</b>
                     <small>
                         @if($planSummary['unlimited'])
-                            Unlimited downloads@if($user->premium_until) &middot; until {{ $user->premium_until->format('d M Y') }}@endif
+                            Unlimited downloads @if($user->premium_until) &middot; until {{ $user->premium_until->format('d M Y') }}@endif
                         @else
                             {{ $planSummary['remaining'] }} of {{ $planSummary['limit'] }} downloads left{{ $planSummary['period'] === 'month' ? ' this month' : '' }}
                         @endif
