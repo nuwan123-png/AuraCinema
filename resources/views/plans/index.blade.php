@@ -15,6 +15,18 @@
         <h1 class="mb-1 text-center text-2xl font-extrabold">Choose your plan</h1>
         <p class="mb-8 text-center text-sm text-slate-400">Watching is always free. Downloads are where the plans differ.</p>
 
+        @if(request('payment') === 'success')
+            <div class="mb-6 flex items-center justify-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-center text-sm text-emerald-300" role="status">
+                <i class="fa-solid fa-circle-check text-base"></i>
+                <span>ගෙවීම සාර්ථකයි! තත්පර කිහිපයකින් ඔයාගේ <b>Premium</b> account එක auto-activate වේවි (පිටුව refresh කර බලන්න).</span>
+            </div>
+        @elseif(request('payment') === 'cancelled')
+            <div class="mb-6 flex items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-center text-sm text-amber-300" role="status">
+                <i class="fa-solid fa-circle-info text-base"></i>
+                <span>ගෙවීම අවලංගු කරන ලදී. ඔයාට ඕනෑම වෙලාවක නැවත උත්සාහ කරන්න පුළුවන්.</span>
+            </div>
+        @endif
+
         @if($user && $summary)
             <div class="mb-6 rounded-xl border border-white/10 bg-white/5 p-4 text-center text-sm">
                 @if($summary['unlimited'])
@@ -53,14 +65,48 @@
                 <ul class="mt-5 space-y-2 text-sm text-slate-200">
                     <li><i class="fa-solid fa-check mr-2 text-emerald-400"></i> Everything in Free</li>
                     <li><i class="fa-solid fa-check mr-2 text-emerald-400"></i> <b>Unlimited downloads</b> (all qualities, all episodes)</li>
-                    <li><i class="fa-solid fa-check mr-2 text-emerald-400"></i> Supports new movies being added</li>
+                    <li><i class="fa-solid fa-check mr-2 text-emerald-400"></i> Instant auto-activation after payment</li>
                 </ul>
-                <div class="mt-6 grid gap-2">
-                    <a href="{{ $whatsappMonthly }}" target="_blank" rel="noopener" class="btn-aura block w-full text-center"><i class="fa-brands fa-whatsapp mr-1"></i> Get Premium &middot; monthly</a>
-                    <a href="{{ $whatsappYearly }}" target="_blank" rel="noopener" class="btn-ghost block w-full text-center"><i class="fa-brands fa-whatsapp mr-1"></i> Get Premium &middot; yearly</a>
+
+                {{-- Instant Online Payment (PayHere) --}}
+                <div class="mt-6 grid gap-2.5">
+                    @auth
+                        <form method="POST" action="{{ route('plans.checkout', 'monthly') }}">
+                            @csrf
+                            <button type="submit" class="btn-aura w-full cursor-pointer text-center">
+                                <i class="fa-solid fa-bolt mr-1"></i> Pay Monthly &middot; Rs. {{ number_format($premium['price_monthly_lkr']) }}
+                            </button>
+                        </form>
+
+                        <form method="POST" action="{{ route('plans.checkout', 'annual') }}">
+                            @csrf
+                            <button type="submit" class="btn-ghost w-full cursor-pointer border-amber-400/40 text-center hover:border-amber-400">
+                                <i class="fa-solid fa-crown mr-1 text-amber-300"></i> Pay Annual &middot; Rs. {{ number_format($premium['price_yearly_lkr']) }}
+                            </button>
+                        </form>
+                    @else
+                        <a href="{{ route('user.auth') }}" class="btn-aura block w-full text-center">
+                            <i class="fa-solid fa-right-to-bracket mr-1"></i> Sign in to Buy Monthly (Rs. {{ number_format($premium['price_monthly_lkr']) }})
+                        </a>
+                        <a href="{{ route('user.auth') }}" class="btn-ghost block w-full text-center">
+                            <i class="fa-solid fa-crown mr-1 text-amber-300"></i> Sign in to Buy Annual (Rs. {{ number_format($premium['price_yearly_lkr']) }})
+                        </a>
+                    @endauth
                 </div>
-                <p class="mt-3 text-center text-[11px] text-slate-400">Chat with us on WhatsApp, pay, and your account is upgraded the same day.
-                    @guest Create an account first so we know which one to upgrade. @endguest</p>
+
+                {{-- Secondary WhatsApp Support Option --}}
+                <div class="mt-4 border-t border-white/10 pt-3 text-center">
+                    <p class="mb-2 text-[11px] text-slate-400">Or upgrade via bank transfer / WhatsApp support:</p>
+                    <div class="flex items-center justify-center gap-3 text-xs">
+                        <a href="{{ $whatsappMonthly }}" target="_blank" rel="noopener" class="font-semibold text-emerald-400 transition hover:underline">
+                            <i class="fa-brands fa-whatsapp mr-1"></i> Monthly
+                        </a>
+                        <span class="text-slate-600">&bull;</span>
+                        <a href="{{ $whatsappYearly }}" target="_blank" rel="noopener" class="font-semibold text-emerald-400 transition hover:underline">
+                            <i class="fa-brands fa-whatsapp mr-1"></i> Yearly
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

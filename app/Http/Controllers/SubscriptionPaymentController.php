@@ -5,11 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Payment;
 use App\Models\Plan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class SubscriptionPaymentController extends Controller
 {
-    // 1. User "Buy Now" click කළාම pending payment එක හදලා gateway checkout එකට යවනවා
     public function checkout(Request $request, Plan $plan)
     {
         abort_unless($plan->is_active, 404);
@@ -19,14 +19,13 @@ class SubscriptionPaymentController extends Controller
         $payment = Payment::create([
             'user_id' => $user->id,
             'plan_id' => $plan->id,
-            'gateway' => config('services.payhere.mode', 'payhere'),
+            'gateway' => 'payhere',
             'amount' => $plan->price,
             'currency' => 'LKR',
             'status' => 'pending',
             'gateway_reference' => 'ORD-' . strtoupper(Str::random(10)),
         ]);
 
-        // PayHere Checkout Parameters (Merchant ID & Secret .env එකෙන් ගන්නවා)
         $merchantId = (string) config('services.payhere.merchant_id');
         $merchantSecret = (string) config('services.payhere.merchant_secret');
         $amountFormatted = number_format((float) $payment->amount, 2, '.', '');
@@ -69,7 +68,6 @@ class SubscriptionPaymentController extends Controller
         ]);
     }
 
-    // 2. Payment Gateway එකෙන් එන Server-to-Server Webhook (Notify URL)
     public function notify(Request $request)
     {
         $merchantId = (string) $request->input('merchant_id');
@@ -104,7 +102,6 @@ class SubscriptionPaymentController extends Controller
             return response('Order not found', 404);
         }
 
-        // Duplicate webhook ආවොත් දෙපාරක් activate නොවී නවත්වනවා
         if ($payment->status === 'paid') {
             return response('Already processed', 200);
         }
@@ -120,15 +117,25 @@ class SubscriptionPaymentController extends Controller
             $user = $payment->user;
             $plan = $payment->plan;
 
-            // දැනටමත් active premium තියෙනවා නම් ඒ දින ගණනට තව දින එකතු කරනවා
-            $baseDate = ($user->is_premium && $user->premium_expires_at && $user->premium_expires_at->isFuture())
-                ? $user->premium_expires_at
+            $currentExpiry = $user->premium_until ?? $user->premium_expires_at;
+            $baseDate = ($currentExpiry && $currentExpiry->isFuture())
+                ? $currentExpiry
                 : now();
 
-            $user->forceFill([
-                'is_premium' => true,
-                'premium_expires_at' => $baseDate->copy()->addDays($plan->duration_days),
-            ])->save();
+            $newExpiry = $baseDate->copy()->addDays($plan->duration_days);
+
+            $updates = [];
+            if (Schema::hasColumn('users', 'premium_until')) {
+                $updates['premium_until'] = $newExpiry;
+            }
+            if (Schema::hasColumn('users', 'is_premium')) {
+                $updates['is_premium'] = true;
+            }
+            if (Schema::hasColumn('users', 'premium_expires_at')) {
+                $updates['premium_expires_at'] = $newExpiry;
+            }
+
+            $user->forceFill($updates)->save();
         } else {
             $payment->update([
                 'status' => 'failed',

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Plan;
 use App\Services\DownloadQuota;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 /** The Free vs Premium page (website) and the same facts as JSON (mobile app). */
 class PlanController extends Controller
@@ -15,6 +17,21 @@ class PlanController extends Controller
         $free = config('auracinema.plans.free');
         $premium = config('auracinema.plans.premium');
 
+        $monthlyPrice = (int) $premium['price_monthly_lkr'];
+        $yearlyPrice = (int) $premium['price_yearly_lkr'];
+
+        if (Schema::hasTable('plans')) {
+            $dbMonthly = Plan::where('slug', 'monthly')->where('is_active', true)->first();
+            $dbAnnual = Plan::where('slug', 'annual')->where('is_active', true)->first();
+
+            if ($dbMonthly) {
+                $monthlyPrice = (int) round((float) $dbMonthly->price);
+            }
+            if ($dbAnnual) {
+                $yearlyPrice = (int) round((float) $dbAnnual->price);
+            }
+        }
+
         return [
             'free' => [
                 'name' => $free['name'],
@@ -24,8 +41,8 @@ class PlanController extends Controller
             ],
             'premium' => [
                 'name' => $premium['name'],
-                'price_monthly_lkr' => (int) $premium['price_monthly_lkr'],
-                'price_yearly_lkr' => (int) $premium['price_yearly_lkr'],
+                'price_monthly_lkr' => $monthlyPrice,
+                'price_yearly_lkr' => $yearlyPrice,
                 'download_limit' => null, // unlimited
             ],
         ];
