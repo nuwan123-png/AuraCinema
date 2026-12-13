@@ -252,6 +252,37 @@
         @yield('content')
     </main>
 
+    <!-- AuraCinema App Install Popup -->
+<div id="appInstallPopup" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:9999; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px);">
+    <div style="background:#14141B; border:1px solid rgba(255,255,255,0.12); border-radius:16px; max-width:360px; width:100%; padding:22px; text-align:center; color:#fff; box-shadow:0 20px 40px rgba(0,0,0,0.6); position:relative;">
+        
+        <button onclick="closeAppPopup()" aria-label="Close" style="position:absolute; top:12px; right:14px; background:none; border:none; color:#9ca3af; font-size:20px; cursor:pointer;">✕</button>
+
+        <div style="width:56px; height:56px; margin:0 auto 12px; background:rgba(255,159,28,0.15); border:1px solid #FF9F1C; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:26px;">
+            📱
+        </div>
+
+        <h3 style="margin:0 0 6px; font-size:18px; font-weight:800; color:#fff;">
+            AuraCinema Android App
+        </h3>
+        <p style="margin:0 0 18px; font-size:13px; color:#9ca3af; line-height:1.5;">
+            Ads නැතුව, ඉක්මනින් Movies, Dramas සහ Anime බලන්න අපේ Official Android App එක දැන්ම Install කරගන්න.
+        </p>
+
+        <!-- ඔයාගේ R2 APK Direct Link එක මෙතනට දාන්න -->
+        <a href="https://pub-63df71478cdb4786a59eae41e51254b1.r2.dev/gallery/AuraCinema-v1.5.0.apk"
+           download="AuraCinema-Latest.apk"
+           onclick="markAppDownloaded()"
+           style="display:block; width:100%; background:#FF9F1C; color:#000; font-weight:800; font-size:14px; padding:12px 16px; border-radius:10px; text-decoration:none; margin-bottom:10px;">
+            ⬇ Install App (Latest APK)
+        </a>
+
+        <button onclick="closeAppPopup()" style="background:none; border:none; color:#6b7280; font-size:12px; cursor:pointer;">
+            පසුව Install කරන්නම්
+        </button>
+    </div>
+</div>
+
     <footer class="mt-10 border-t border-white/10 py-10 text-center text-xs text-slate-500">
         <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm font-extrabold text-white">
             <span class="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 shadow-[0_0_12px_var(--color-orange-500)]"></span>
@@ -458,6 +489,33 @@
             if (menu) menu.classList.add('hidden');
         });
     </script>
+
+    <script>
+    (function () {
+        const POPUP_KEY = 'auracinema_app_popup_dismissed';
+        const HIDE_HOURS = 24; // Close කළොත් පැය 24ක් යනකම් ආයේ පෙන්වන්නේ නෑ
+
+        const dismissedAt = localStorage.getItem(POPUP_KEY);
+        const now = Date.now();
+
+        if (!dismissedAt || (now - parseInt(dismissedAt, 10)) > HIDE_HOURS * 60 * 60 * 1000) {
+            setTimeout(() => {
+                const popup = document.getElementById('appInstallPopup');
+                if (popup) popup.style.display = 'flex';
+            }, 2500); // Site එක load වෙලා තත්පර 2.5කින් පෙන්වයි
+        }
+    })();
+
+    function closeAppPopup() {
+        localStorage.setItem('auracinema_app_popup_dismissed', Date.now().toString());
+        const popup = document.getElementById('appInstallPopup');
+        if (popup) popup.style.display = 'none';
+    }
+
+    function markAppDownloaded() {
+        localStorage.setItem('auracinema_app_popup_dismissed', Date.now().toString());
+    }
+</script>
 
     @stack('modals')
 </body>
