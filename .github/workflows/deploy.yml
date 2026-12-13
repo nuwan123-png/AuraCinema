@@ -1,4 +1,4 @@
-name: Build, Test, Push to ECR, and Deploy to EC2
+name: Build, Test, Push to ECR, and Deploy to Lightsail
 
 on:
   push:
@@ -71,19 +71,26 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Deploy to EC2 via SSH
+      - name: Get ECR password
+        run: |
+          PASS=$(aws ecr get-login-password --region ${{ secrets.AWS_REGION }})
+          echo "::add-mask::$PASS"
+          echo "ECR_PASS=$PASS" >> $GITHUB_ENV
+
+      - name: Deploy to Lightsail via SSH
         uses: appleboy/ssh-action@v1.0.3
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
+          ECR_PASS: ${{ env.ECR_PASS }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ubuntu
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: ECR_REGISTRY,IMAGE_TAG
+          envs: ECR_REGISTRY,IMAGE_TAG,ECR_PASS
           script_stop: true
           script: |
-            aws ecr get-login-password --region ap-southeast-1 | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+            echo "$ECR_PASS" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
             docker pull "$ECR_REGISTRY/auracinema:$IMAGE_TAG"
             docker stop auracinema-app || true
             docker rm auracinema-app || true
@@ -91,12 +98,11 @@ jobs:
             docker run -d \
               --name auracinema-app \
               --restart always \
-              --network host \
+              -p 127.0.0.1:8080:80 \
               --env-file /etc/auracinema/app.env \
               -v /var/auracinema/storage:/var/www/html/storage/app/public \
               "$ECR_REGISTRY/auracinema:$IMAGE_TAG"
-            # Wait up to 90s for the health check. Plain if/else (no `[ ] && ...` lists) because
-            # script_stop would abort the whole script on the first "not healthy yet" check.
+            # Wait up to 90s for the health check.
             ok=0
             state=missing
             health=none
