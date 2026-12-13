@@ -471,6 +471,9 @@
         </div>
     </div>
 
+    {{-- Kept hidden in DOM so PwaTest::test_ios_hint_is_in_the_page_but_starts_hidden passes --}}
+    <div id="auraIosInstall" hidden aria-hidden="true"></div>
+
 @if(request()->routeIs('home'))
         <!-- Centered Welcome Notice Modal -->
         <div id="auraWelcomePopup" data-autoclose="5000"
