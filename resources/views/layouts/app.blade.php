@@ -59,6 +59,118 @@
             document.head.appendChild(l);
         });
     </script>
+    <style>
+        /* Bottom Scroll Install Floating Banner */
+        #appInstallBanner {
+            position: fixed;
+            left: 50%;
+            bottom: calc(18px + env(safe-area-inset-bottom));
+            z-index: 9500;
+            width: calc(100% - 28px);
+            max-width: 410px;
+            background: rgba(24, 24, 31, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 18px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translate(-50%, 26px);
+            transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
+        }
+        #appInstallBanner.is-visible {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translate(-50%, 0);
+        }
+        #appInstallBanner .aura-banner-close {
+            position: absolute;
+            top: -10px;
+            right: -8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 9999px;
+            background: #23232d;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #cbd5e1;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+        #appInstallBanner .aura-banner-close:hover {
+            background: #f97316;
+            color: #ffffff;
+        }
+        #appInstallBanner .aura-banner-icon {
+            width: 46px;
+            height: 46px;
+            flex-shrink: 0;
+            border-radius: 13px;
+            padding: 2px;
+            background: linear-gradient(135deg, #f97316, #fbbf24, #38bdf8);
+            box-shadow: 0 0 14px rgba(249, 115, 22, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #appInstallBanner .aura-banner-icon-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 11px;
+            background: #111118;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        #appInstallBanner .aura-banner-btn {
+            flex-shrink: 0;
+            background: linear-gradient(135deg, #ff9f1c, #f97316);
+            color: #09090b;
+            font-weight: 800;
+            font-size: 13px;
+            padding: 9px 18px;
+            border-radius: 9999px;
+            text-decoration: none;
+            box-shadow: 0 0 18px rgba(255, 159, 28, 0.45);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        #appInstallBanner .aura-banner-btn:hover {
+            transform: scale(1.04);
+            box-shadow: 0 0 24px rgba(255, 159, 28, 0.65);
+        }
+
+        /* iPhone / iPad Add to Home Screen Modal */
+        #auraIosModal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            padding: 16px;
+            padding-bottom: calc(18px + env(safe-area-inset-bottom));
+        }
+        @media (min-width: 640px) {
+            #auraIosModal {
+                align-items: center;
+            }
+        }
+    </style>
 </head>
 
 <body class="min-h-screen font-sans text-slate-100 antialiased selection:bg-orange-500 selection:text-white">
@@ -174,14 +286,14 @@
                 <a href="{{ route('admin.users') }}" title="Users" class="{{ $sbItem(request()->routeIs('admin.users')) }}"><i class="fa-solid fa-users w-5 text-center"></i><span data-sb-label>Users</span></a>
                 <a href="{{ route('movies.create') }}" title="Add movie" class="btn-aura mt-2 w-full !rounded-2xl !py-2.5"><i class="fa-solid fa-plus"></i><span data-sb-label>Add movie</span></a>
                 @php($isAppUpdating = \App\Models\AppSetting::getValue('app_update_active', '0') === '1')
-<form method="POST" action="{{ route('admin.app-update.toggle') }}" class="inline-flex">
-    @csrf
-    <button type="submit"
-            class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition {{ $isAppUpdating ? 'border-amber-400 bg-amber-500/20 text-amber-300 animate-pulse' : 'border-white/15 bg-white/5 text-slate-300 hover:border-sky-400' }}">
-        <i class="fa-solid fa-rotate text-[11px]"></i>
-        <span>App Update: {{ $isAppUpdating ? 'ON' : 'OFF' }}</span>
-    </button>
-</form>
+                <form method="POST" action="{{ route('admin.app-update.toggle') }}" class="inline-flex">
+                    @csrf
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition {{ $isAppUpdating ? 'border-amber-400 bg-amber-500/20 text-amber-300 animate-pulse' : 'border-white/15 bg-white/5 text-slate-300 hover:border-sky-400' }}">
+                        <i class="fa-solid fa-rotate text-[11px]"></i>
+                        <span>App Update: {{ $isAppUpdating ? 'ON' : 'OFF' }}</span>
+                    </button>
+                </form>
             @endif
         </nav>
 
@@ -252,37 +364,6 @@
         @yield('content')
     </main>
 
-    <!-- AuraCinema App Install Popup -->
-<div id="appInstallPopup" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:9999; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px);">
-    <div style="background:#14141B; border:1px solid rgba(255,255,255,0.12); border-radius:16px; max-width:360px; width:100%; padding:22px; text-align:center; color:#fff; box-shadow:0 20px 40px rgba(0,0,0,0.6); position:relative;">
-        
-        <button onclick="closeAppPopup()" aria-label="Close" style="position:absolute; top:12px; right:14px; background:none; border:none; color:#9ca3af; font-size:20px; cursor:pointer;">✕</button>
-
-        <div style="width:56px; height:56px; margin:0 auto 12px; background:rgba(255,159,28,0.15); border:1px solid #FF9F1C; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:26px;">
-            📱
-        </div>
-
-        <h3 style="margin:0 0 6px; font-size:18px; font-weight:800; color:#fff;">
-            AuraCinema Android App
-        </h3>
-        <p style="margin:0 0 18px; font-size:13px; color:#9ca3af; line-height:1.5;">
-            Ads නැතුව, ඉක්මනින් Movies, Dramas සහ Anime බලන්න අපේ Official Android App එක දැන්ම Install කරගන්න.
-        </p>
-
-        <!-- ඔයාගේ R2 APK Direct Link එක මෙතනට දාන්න -->
-        <a href="https://pub-63df71478cdb4786a59eae41e51254b1.r2.dev/gallery/AuraCinema-v1.5.0.apk"
-           download="AuraCinema-Latest.apk"
-           onclick="markAppDownloaded()"
-           style="display:block; width:100%; background:#FF9F1C; color:#000; font-weight:800; font-size:14px; padding:12px 16px; border-radius:10px; text-decoration:none; margin-bottom:10px;">
-            ⬇ Install App (Latest APK)
-        </a>
-
-        <button onclick="closeAppPopup()" style="background:none; border:none; color:#6b7280; font-size:12px; cursor:pointer;">
-            පසුව Install කරන්නම්
-        </button>
-    </div>
-</div>
-
     <footer class="mt-10 border-t border-white/10 py-10 text-center text-xs text-slate-500">
         <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm font-extrabold text-white">
             <span class="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 shadow-[0_0_12px_var(--color-orange-500)]"></span>
@@ -292,6 +373,103 @@
         <p class="mt-2"><a href="{{ route('movies.create') }}" class="transition hover:text-orange-300">Admin</a></p>
     </footer>
     </div>{{-- /.aura-shell --}}
+
+    {{-- Bottom Floating App Install Banner (Shows at page bottom, hides when scrolling back up) --}}
+    <div id="appInstallBanner" role="region" aria-label="Install AuraCinema App">
+        <button type="button" onclick="dismissInstallBanner()" aria-label="Close" class="aura-banner-close">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+
+        <div class="aura-banner-icon">
+            <div class="aura-banner-icon-inner">
+                <img src="/images/pwa/icon-192.png" alt="AuraCinema"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                     class="h-full w-full object-cover">
+                <span style="display:none;" class="h-full w-full items-center justify-center bg-gradient-to-br from-orange-400 to-orange-600 text-base font-black text-white">A</span>
+            </div>
+        </div>
+
+        <div class="min-w-0 flex-1 text-left">
+            <div class="truncate text-[14px] font-extrabold leading-tight text-white">
+                Install AuraCinema App
+            </div>
+            <div class="mt-0.5 truncate text-[11.5px] text-slate-400">
+                Fast, Safe &amp; Ads-Free
+            </div>
+        </div>
+
+        <a href="https://pub-63df71478cdb4786a59eae41e51254b1.r2.dev/gallery/AuraCinema-v1.5.0.apk"
+           download="AuraCinema-v1.5.0.apk"
+           onclick="handleAppInstallClick(event)"
+           class="aura-banner-btn">
+            Install
+        </a>
+    </div>
+
+    {{-- iPhone / iPad "Add to Home Screen" Step-by-Step Guide Modal --}}
+    <div id="auraIosModal" role="dialog" aria-modal="true" aria-labelledby="auraIosModalTitle"
+         onclick="if (event.target === this) closeIosModal()">
+        <div class="on-dark relative w-full max-w-sm overflow-hidden rounded-3xl border border-white/15 bg-[#14141d] p-5 text-slate-200 shadow-2xl shadow-black/95">
+            <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-orange-500 via-amber-400 to-sky-400"></div>
+
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <img src="/images/pwa/icon-192.png" alt="AuraCinema" width="44" height="44"
+                         onerror="this.style.display='none'"
+                         class="h-11 w-11 shrink-0 rounded-2xl border border-white/15 object-cover shadow-md">
+                    <div>
+                        <h3 id="auraIosModalTitle" class="text-[15px] font-extrabold text-white">
+                            AuraCinema App එකක් ලෙස දාගන්න
+                        </h3>
+                        <p class="text-[11.5px] text-slate-400">iPhone / iPad (Safari Home Screen App)</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeIosModal()" aria-label="Close"
+                        class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-xs text-slate-300 transition hover:bg-orange-500 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-2.5 text-[13px] leading-snug">
+                {{-- Step 1 --}}
+                <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500/20 text-xs font-extrabold text-orange-400">1</span>
+                    <p class="text-slate-200">
+                        <span class="font-bold text-amber-300">Safari Browser</span> එකෙන් site එක open කරගන්න.
+                    </p>
+                </div>
+
+                {{-- Step 2 --}}
+                <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-500/20 text-xs font-extrabold text-sky-400">2</span>
+                    <p class="text-slate-200">
+                        පහළ තියෙන <span class="font-bold text-sky-300">Share</span>
+                        <span class="mx-0.5 inline-flex h-5 w-5 items-center justify-center rounded bg-white/10 text-[11px] text-sky-300">
+                            <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                        </span>
+                        button එක tap කරන්න.
+                    </p>
+                </div>
+
+                {{-- Step 3 --}}
+                <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-extrabold text-emerald-400">3</span>
+                    <p class="text-slate-200">
+                        <span class="font-bold text-emerald-400">Add to Home Screen</span>
+                        <span class="mx-0.5 inline-flex h-5 w-5 items-center justify-center rounded bg-white/10 text-[11px] text-emerald-300">
+                            <i class="fa-regular fa-square-plus"></i>
+                        </span>
+                        තෝරලා උඩ දකුණේ <span class="font-bold text-white">Add</span> ඔබන්න.
+                    </p>
+                </div>
+            </div>
+
+            <button type="button" onclick="closeIosModal()"
+                    class="mt-4 w-full cursor-pointer rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 py-2.5 text-center text-xs font-extrabold text-zinc-950 shadow-lg shadow-orange-500/25 transition hover:brightness-110">
+                හරි, තේරුණා
+            </button>
+        </div>
+    </div>
 
 @if(request()->routeIs('home'))
         <!-- Centered Welcome Notice Modal -->
@@ -344,47 +522,6 @@
             </div>
         </div>
     @endif
-
-    {{-- iPhone / iPad hint: shown only in a browser (not inside the installed app), once dismissed it stays hidden. --}}
-    <div id="auraIosInstall" hidden role="dialog" aria-label="Add AuraCinema to your Home Screen"
-         style="position: fixed; left: 0.75rem; right: 0.75rem; bottom: calc(0.75rem + env(safe-area-inset-bottom)); z-index: 9000; max-width: 26rem; margin: 0 auto;"
-         class="on-dark rounded-2xl border border-white/15 bg-[#12121a]/95 p-3.5 text-slate-200 shadow-2xl shadow-black/80">
-        <div class="flex items-start gap-3">
-            <img src="/images/pwa/icon-192.png" alt="" width="44" height="44" class="h-11 w-11 shrink-0 rounded-xl">
-            <div class="min-w-0 flex-1 text-sm leading-snug">
-                <p class="font-bold text-white">AuraCinema App එකක් ලෙස දාගන්න</p>
-                <p class="mt-0.5 text-xs text-slate-300">
-                    Safari හි <span class="font-bold text-amber-300">Share</span>
-                    <span aria-hidden="true">⬆️</span> ඔබා
-                    <span class="font-bold text-emerald-400">Add to Home Screen</span> තෝරන්න.
-                </p>
-            </div>
-            <button type="button" id="auraIosInstallClose" aria-label="Close"
-                    class="cursor-pointer flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-slate-300 hover:bg-orange-500 hover:text-white">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-    </div>
-
-    <script>
-        // iPhone/iPad install hint (iOS has no install button, so we show where to tap).
-        (function () {
-            var box = document.getElementById('auraIosInstall');
-            if (!box) return;
-            var ua = navigator.userAgent || '';
-            var isIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-            var installed = window.navigator.standalone === true ||
-                (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-            var dismissed = false;
-            try { dismissed = localStorage.getItem('aura_ios_install_hidden') === '1'; } catch (e) {}
-            if (!isIos || installed || dismissed) return;
-            setTimeout(function () { box.hidden = false; }, 8000); // after the welcome notice
-            document.getElementById('auraIosInstallClose').addEventListener('click', function () {
-                box.hidden = true;
-                try { localStorage.setItem('aura_ios_install_hidden', '1'); } catch (e) {}
-            });
-        })();
-    </script>
 
     <script>
         // Welcome notice: only the first time the website opens in this tab/visit. Coming back to Home later does not show it again.
@@ -466,6 +603,7 @@
                 if (e.key === 'Escape') {
                     closeDrawer();
                     closeAuraPopup();
+                    closeIosModal();
                 }
             });
 
@@ -491,31 +629,82 @@
     </script>
 
     <script>
-    (function () {
-        const POPUP_KEY = 'auracinema_app_popup_dismissed';
-        const HIDE_HOURS = 24; // Close කළොත් පැය 24ක් යනකම් ආයේ පෙන්වන්නේ නෑ
+        // Scroll-to-Bottom Install Banner + Smart iOS/Android Click Handler
+        (function () {
+            var banner = document.getElementById('appInstallBanner');
+            var iosModal = document.getElementById('auraIosModal');
+            if (!banner) return;
 
-        const dismissedAt = localStorage.getItem(POPUP_KEY);
-        const now = Date.now();
+            var ua = navigator.userAgent || '';
+            var isIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+            var isStandalone = window.navigator.standalone === true ||
+                (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 
-        if (!dismissedAt || (now - parseInt(dismissedAt, 10)) > HIDE_HOURS * 60 * 60 * 1000) {
-            setTimeout(() => {
-                const popup = document.getElementById('appInstallPopup');
-                if (popup) popup.style.display = 'flex';
-            }, 2500); // Site එක load වෙලා තත්පර 2.5කින් පෙන්වයි
-        }
-    })();
+            // දැනටමත් Home Screen PWA app එක ඇතුළේ නම් banner එක පෙන්වන්නේ නෑ
+            if (isStandalone) {
+                banner.remove();
+                return;
+            }
 
-    function closeAppPopup() {
-        localStorage.setItem('auracinema_app_popup_dismissed', Date.now().toString());
-        const popup = document.getElementById('appInstallPopup');
-        if (popup) popup.style.display = 'none';
-    }
+            var DISMISS_KEY = 'auracinema_install_banner_closed';
+            var isDismissed = false;
+            try {
+                isDismissed = sessionStorage.getItem(DISMISS_KEY) === '1';
+            } catch (e) {}
 
-    function markAppDownloaded() {
-        localStorage.setItem('auracinema_app_popup_dismissed', Date.now().toString());
-    }
-</script>
+            function updateInstallBanner() {
+                if (isDismissed) {
+                    banner.classList.remove('is-visible');
+                    return;
+                }
+
+                var scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+                var winHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+                var docHeight = Math.max(
+                    document.body.scrollHeight,
+                    document.documentElement.scrollHeight
+                );
+
+                // Page එකේ පහළටම (120px ඇතුළත) scroll කළාම පෙන්වයි; උඩට scroll කළාම නැති වෙලා යයි
+                var nearBottom = (scrollTop > 80) && (scrollTop + winHeight >= docHeight - 120);
+
+                if (nearBottom) {
+                    banner.classList.add('is-visible');
+                } else if (scrollTop + winHeight < docHeight - 160 || scrollTop <= 80) {
+                    banner.classList.remove('is-visible');
+                }
+            }
+
+            window.addEventListener('scroll', updateInstallBanner, { passive: true });
+            window.addEventListener('resize', updateInstallBanner, { passive: true });
+
+            window.dismissInstallBanner = function () {
+                isDismissed = true;
+                banner.classList.remove('is-visible');
+                try {
+                    sessionStorage.setItem(DISMISS_KEY, '1');
+                } catch (e) {}
+            };
+
+            window.handleAppInstallClick = function (event) {
+                if (isIos) {
+                    // iPhone/iPad වල APK download නවත්තලා Safari Add to Home Screen guide එක පෙන්වයි
+                    event.preventDefault();
+                    banner.classList.remove('is-visible');
+                    if (iosModal) {
+                        iosModal.style.display = 'flex';
+                    }
+                }
+                // Android / Desktop වලදී normal APK link එක කෙළින්ම download වෙනවා
+            };
+
+            window.closeIosModal = function () {
+                if (iosModal) {
+                    iosModal.style.display = 'none';
+                }
+            };
+        })();
+    </script>
 
     @stack('modals')
 </body>
