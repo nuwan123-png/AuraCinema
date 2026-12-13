@@ -4,9 +4,10 @@ use App\Http\Controllers\MovieController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StatsController;
+use App\Http\Controllers\SubscriptionPaymentController;
+use App\Http\Controllers\Web\WebProfileController;
 use App\Http\Controllers\Web\WebUserAuthController;
 use App\Http\Controllers\Web\WebWatchHistoryController;
-use App\Http\Controllers\Web\WebProfileController;
 use App\Http\Controllers\Web\WebWatchlistController;
 use App\Models\Movie;
 use App\Services\MediaOptimizer;
@@ -36,8 +37,15 @@ Route::middleware(['throttle:60,1', 'admin'])->group(function () {
     Route::post('/admin/users/{user}/unlock', [\App\Http\Controllers\Admin\UserAdminController::class, 'unlock'])->name('admin.users.unlock');
 });
 
-// Free vs Premium (public) and the download gate (sign-in required).
+// Free vs Premium (public), Subscription Checkout & Payment Webhook
 Route::get('/plans', [\App\Http\Controllers\PlanController::class, 'index'])->name('plans');
+Route::post('/plans/{plan:slug}/checkout', [SubscriptionPaymentController::class, 'checkout'])
+    ->middleware('auth')
+    ->name('plans.checkout');
+Route::post('/payments/payhere/notify', [SubscriptionPaymentController::class, 'notify'])
+    ->name('payments.payhere.notify');
+
+// Download gate (sign-in required).
 Route::get('/movies/{movie}/download/{key}', [\App\Http\Controllers\DownloadController::class, 'web'])
     ->middleware(['auth', 'throttle:downloads'])
     ->where('key', '[A-Za-z0-9\-]+')

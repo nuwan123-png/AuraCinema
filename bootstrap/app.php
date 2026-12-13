@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Lock the EC2 security group to CloudFront only, otherwise these headers can be spoofed.
         $middleware->validateCsrfTokens(except: [
             'api/*',
+            'payments/*',
         ]);
         $middleware->trustProxies(at: '*');
 
