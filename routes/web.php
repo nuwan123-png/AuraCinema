@@ -45,6 +45,12 @@ Route::post('/plans/{plan:slug}/checkout', [SubscriptionPaymentController::class
 Route::post('/payments/payhere/notify', [SubscriptionPaymentController::class, 'notify'])
     ->name('payments.payhere.notify');
 
+// Legal & Policy Pages (Required for PayHere / Bank Review)
+Route::view('/terms', 'legal.policies')->name('legal.terms');
+Route::view('/privacy', 'legal.policies')->name('legal.privacy');
+Route::view('/refund-policy', 'legal.policies')->name('legal.refund');
+Route::view('/contact', 'legal.policies')->name('legal.contact');
+
 // Download gate (sign-in required).
 Route::get('/movies/{movie}/download/{key}', [\App\Http\Controllers\DownloadController::class, 'web'])
     ->middleware(['auth', 'throttle:downloads'])

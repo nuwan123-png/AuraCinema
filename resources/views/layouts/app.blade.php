@@ -360,6 +360,15 @@
             <span class="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 shadow-[0_0_12px_var(--color-orange-500)]"></span>
             <span>Aura<span class="text-orange-400">Cinema</span></span>
         </a>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-400">
+            <a href="{{ route('legal.terms') }}#terms" class="transition hover:text-white">Terms of Service</a>
+            <span>&bull;</span>
+            <a href="{{ route('legal.privacy') }}#privacy" class="transition hover:text-white">Privacy Policy</a>
+            <span>&bull;</span>
+            <a href="{{ route('legal.refund') }}#refund" class="transition hover:text-white">Refund Policy</a>
+            <span>&bull;</span>
+            <a href="{{ route('legal.contact') }}#contact" class="transition hover:text-white">Contact Us</a>
+        </div>
         <p class="mt-3">&copy; {{ date('Y') }} AuraCinema. Built with Laravel.</p>
         <p class="mt-2"><a href="{{ route('movies.create') }}" class="transition hover:text-orange-300">Admin</a></p>
     </footer>
