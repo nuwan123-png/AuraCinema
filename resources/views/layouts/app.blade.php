@@ -109,7 +109,7 @@
             transition: background 0.2s ease, color 0.2s ease;
         }
         #appInstallBanner .aura-banner-close:hover {
-            background: #f97316;
+            background: #7c3aed;
             color: #ffffff;
         }
         #appInstallBanner .aura-banner-icon {
@@ -118,37 +118,28 @@
             flex-shrink: 0;
             border-radius: 13px;
             padding: 2px;
-            background: linear-gradient(135deg, #f97316, #fbbf24, #38bdf8);
-            box-shadow: 0 0 14px rgba(249, 115, 22, 0.35);
+            background: linear-gradient(135deg, #a855f7, #7c3aed, #38bdf8);
+            box-shadow: 0 0 14px rgba(139, 92, 246, 0.45);
             display: flex;
             align-items: center;
             justify-content: center;
-        }
-        #appInstallBanner .aura-banner-icon-inner {
-            width: 100%;
-            height: 100%;
-            border-radius: 11px;
-            background: #111118;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
         }
         #appInstallBanner .aura-banner-btn {
             flex-shrink: 0;
-            background: linear-gradient(135deg, #ff9f1c, #f97316);
-            color: #09090b;
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            color: #ffffff;
             font-weight: 800;
             font-size: 13px;
             padding: 9px 18px;
             border-radius: 9999px;
             text-decoration: none;
-            box-shadow: 0 0 18px rgba(255, 159, 28, 0.45);
-            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.55);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
         }
         #appInstallBanner .aura-banner-btn:hover {
             transform: scale(1.04);
-            box-shadow: 0 0 24px rgba(255, 159, 28, 0.65);
+            filter: brightness(1.1);
+            box-shadow: 0 0 26px rgba(139, 92, 246, 0.78);
         }
 
         /* iPhone / iPad Add to Home Screen Modal */
