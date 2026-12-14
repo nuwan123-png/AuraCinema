@@ -20,7 +20,7 @@
     <section data-hero aria-roledescription="carousel" aria-label="Latest titles"
              class="glass on-dark relative mb-8 touch-pan-y overflow-hidden rounded-3xl sm:mb-10">
         <div class="hero-stage">
-            @foreach($heroes as $i =>$hero)
+            @foreach($heroes as $i => $hero)
                 <article data-slide aria-hidden="{{ $i === 0 ? 'false' : 'true' }}"
                          class="hero-slide {{ $i === 0 ? 'is-active' : '' }} relative flex flex-row items-center gap-4 overflow-hidden p-4 pb-10 sm:gap-6 sm:p-8 sm:pb-12 md:gap-10">
                     {{-- Soft blurred copy of the poster as a coloured backdrop --}}
@@ -35,8 +35,8 @@
                     </div>
                     <div class="relative min-w-0 flex-1 text-left">
                         <span class="mb-2 inline-block rounded-full border border-orange-500/30 bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-orange-300 sm:mb-3 sm:px-3 sm:py-1 sm:text-[11px]">
-                            {{ $i === 0 ? 'Latest addition' :$hero->type_label }}
-                            @if($hero->episodes_count) &middot; {{$hero->episodes_count }} EPS @endif
+                            {{ $i === 0 ? 'Latest addition' : $hero->type_label }}
+                            @if($hero->episodes_count) &middot; {{ $hero->episodes_count }} EPS @endif
                         </span>
                         @if($i === 0)
                             <h1 class="mb-2 line-clamp-2 text-lg font-extrabold leading-tight tracking-tight sm:mb-3 sm:text-3xl md:text-4xl">{{ $hero->title }}</h1>
@@ -57,7 +57,7 @@
             <button type="button" data-hero-next aria-label="Next title" class="absolute right-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/40 text-sm hover:bg-black/70 md:grid"><i class="fa-solid fa-chevron-right"></i></button>
 
             <div class="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2">
-                @foreach($heroes as $i =>$hero)
+                @foreach($heroes as $i => $hero)
                     <button type="button" data-dot aria-label="Show title {{ $i + 1 }}" aria-current="{{ $i === 0 ? 'true' : 'false' }}"
                             class="h-2 w-2 rounded-full bg-white/30 hover:bg-white/60 aria-[current=true]:w-5 aria-[current=true]:bg-orange-400"></button>
                 @endforeach
@@ -76,7 +76,7 @@
 @endif
 
 {{-- Ads Free Section (Admin Only + Add button + Same _row slider style) --}}
-@php $adFreeMovies =$adFreeMovies ?? collect(); @endphp
+@php $adFreeMovies = $adFreeMovies ?? collect(); @endphp
 @if($adFreeMovies->isNotEmpty() || request()->cookie('aura_admin'))
     <div id="ads-free-section" class="scroll-mt-24">
         @if($adFreeMovies->isNotEmpty())
@@ -138,7 +138,7 @@
             </h2>
         </div>
         <div class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 hide-scrollbar">
-            @foreach($withTrailers as$movie)
+            @foreach($withTrailers as $movie)
                 {{-- Passing isUpcoming flag to show the Sinhala message on hover --}}
                 @include('movies._card', ['movie' => $movie, 'isUpcoming' => true])
             @endforeach
