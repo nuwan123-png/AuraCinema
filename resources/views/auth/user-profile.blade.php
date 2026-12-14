@@ -10,6 +10,8 @@
             --card: #131B2E;
             --blue: #2563EB;
             --cyan: #38BDF8;
+            --gold: #FBBF24;
+            --gold-dark: #D97706;
             --rose: #F43F5E;
             --red: #EF4444;
             --line: rgba(255, 255, 255, 0.09);
@@ -42,6 +44,13 @@
                 linear-gradient(120deg, rgba(37, 99, 235, 0.60), rgba(19, 27, 46, 0.9));
             border: 1px solid var(--line);
         }
+        .banner.is-premium {
+            background:
+                radial-gradient(420px 220px at 14% 20%, rgba(251, 191, 36, 0.45), transparent 70%),
+                radial-gradient(460px 240px at 85% 30%, rgba(139, 92, 246, 0.52), transparent 70%),
+                linear-gradient(120deg, rgba(217, 119, 6, 0.42), rgba(19, 27, 46, 0.92));
+            border-color: rgba(251, 191, 36, 0.32);
+        }
         .banner::after {
             content: ''; position: absolute; inset: 0;
             background: linear-gradient(to bottom, transparent 55%, rgba(10, 14, 23, 0.55));
@@ -55,6 +64,10 @@
             background: linear-gradient(135deg, var(--blue), var(--cyan));
             box-shadow: 0 14px 40px rgba(37, 99, 235, 0.45);
         }
+        .avatar-ring.is-premium {
+            background: linear-gradient(135deg, #F59E0B, #FBBF24, #FDE047);
+            box-shadow: 0 14px 40px rgba(251, 191, 36, 0.45);
+        }
         .avatar {
             width: 100%; height: 100%; border-radius: 30px; background: var(--blue);
             border: 4px solid var(--bg);
@@ -66,11 +79,58 @@
         .name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         .name { font-size: 28px; font-weight: 800; letter-spacing: -0.3px; margin: 0; }
         .pro {
-            font-size: 10.5px; font-weight: 800; letter-spacing: .8px; padding: 4px 9px; border-radius: 8px;
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 10.5px; font-weight: 800; letter-spacing: .8px; padding: 4px 10px; border-radius: 8px;
             background: linear-gradient(135deg, var(--blue), var(--cyan)); color: #fff;
+        }
+        .pro.is-premium {
+            background: linear-gradient(135deg, #F59E0B, #FBBF24);
+            color: #0A0E17;
+            box-shadow: 0 4px 14px rgba(251, 191, 36, 0.35);
         }
         .tagline { color: rgba(255, 255, 255, 0.62); font-size: 14px; margin: 4px 0 0; overflow-wrap: anywhere; }
         .email { color: rgba(255, 255, 255, 0.45); font-size: 13px; margin: 2px 0 0; overflow-wrap: anywhere; }
+
+        /* Premium Congratulations Card */
+        .congrats-card {
+            margin-top: 14px;
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(139, 92, 246, 0.16));
+            border: 1px solid rgba(251, 191, 36, 0.42);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+        }
+        .congrats-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .crown-badge {
+            width: 44px; height: 44px; border-radius: 14px; flex: none;
+            background: linear-gradient(135deg, #F59E0B, #FBBF24);
+            color: #0A0E17;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 6px 18px rgba(251, 191, 36, 0.35);
+        }
+        .congrats-title {
+            font-size: 14.5px; font-weight: 800; color: #FDE68A; margin: 0;
+            display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+        }
+        .pkg-pill {
+            font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+            background: rgba(16, 185, 129, 0.22); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+        .congrats-sub { font-size: 12.5px; color: rgba(255, 255, 255, 0.8); margin: 3px 0 0; }
+        .congrats-link {
+            text-decoration: none; font-size: 12px; font-weight: 800;
+            color: #FBBF24; background: rgba(251, 191, 36, 0.14);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            padding: 7px 14px; border-radius: 999px; white-space: nowrap;
+            transition: background .2s;
+        }
+        .congrats-link:hover { background: rgba(251, 191, 36, 0.25); }
+
         .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
         .btn {
             display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; text-decoration: none;
@@ -99,6 +159,7 @@
             display: flex; align-items: center; justify-content: space-between; gap: 12px;
             margin-top: 12px; padding: 12px 16px; border-radius: 16px; text-decoration: none; color: #fff;
             background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); font-size: 13px;
+            grid-column: 1 / -1;
         }
         .plan-card b { font-size: 14px; }
         .plan-card small { display: block; margin-top: 2px; color: rgba(255, 255, 255, 0.6); font-size: 12px; }
@@ -199,6 +260,33 @@
     @php
         $hours = $history->sum('position_seconds') / 3600;
         $hoursLabel = $hours >= 10 ? number_format($hours, 0) : number_format($hours, 1);
+
+        $planSummary = app(\App\Services\DownloadQuota::class)->summary($user);
+        $profileExpiry = $user->premium_until ?? $user->premium_expires_at ?? null;
+        $profileExpiryCarbon = $profileExpiry ? \Illuminate\Support\Carbon::parse($profileExpiry) : null;
+        $profileIsPremium = ($planSummary['unlimited'] ?? false)
+            || ($profileExpiryCarbon ? $profileExpiryCarbon->isFuture() : (bool) ($user->is_premium ?? false));
+
+        $activePayment = ($profileIsPremium && \Illuminate\Support\Facades\Schema::hasTable('payments'))
+            ? \App\Models\Payment::with('plan')
+                ->where('user_id', $user->id)
+                ->where('status', 'paid')
+                ->latest('paid_at')
+                ->first()
+            : null;
+
+        $isYearlyPackage = false;
+        if ($profileIsPremium) {
+            $slugOrName = strtolower(($activePayment?->plan?->slug ?? '') . ' ' . ($activePayment?->plan?->name ?? ''));
+            $daysLeft = $profileExpiryCarbon ? (int) now()->diffInDays($profileExpiryCarbon, false) : 0;
+            $isYearlyPackage = str_contains($slugOrName, 'year')
+                || str_contains($slugOrName, 'annual')
+                || (($activePayment?->plan?->duration_days ?? 0) >= 300)
+                || ($activePayment === null && $daysLeft > 60);
+        }
+
+        $activePlanLabel = $activePayment?->plan?->name
+            ?? ($isYearlyPackage ? 'Premium Yearly (Annual)' : 'Premium Monthly');
     @endphp
 
     <div class="container">
@@ -209,10 +297,10 @@
             </a>
         </div>
 
-        <div class="banner"></div>
+        <div class="banner {{ $profileIsPremium ? 'is-premium' : '' }}"></div>
 
         <div class="head">
-            <div class="avatar-ring"><div class="avatar">
+            <div class="avatar-ring {{ $profileIsPremium ? 'is-premium' : '' }}"><div class="avatar">
                 @if($user->avatarUrl())
                     <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}">
                 @else
@@ -223,10 +311,41 @@
             <div class="who">
                 <div class="name-row">
                     <h1 class="name">{{ $user->name }}</h1>
-                    <span class="pro">MEMBER</span>
+                    @if($profileIsPremium)
+                        <span class="pro is-premium">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+                            PREMIUM
+                        </span>
+                    @else
+                        <span class="pro">MEMBER</span>
+                    @endif
                 </div>
                 <p class="tagline">{{ $user->bio ?: "Ready for tonight's movie? 🍿" }}</p>
                 <p class="email">{{ $user->email }}</p>
+
+                @if($profileIsPremium)
+                    <div class="congrats-card">
+                        <div class="congrats-left">
+                            <div class="crown-badge">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+                            </div>
+                            <div>
+                                <div class="congrats-title">
+                                    <span>🎉 Congratulations! ඔබ AuraCinema Premium සාමාජිකයෙකි</span>
+                                    <span class="pkg-pill">{{ $isYearlyPackage ? 'Yearly Plan' : 'Monthly Plan' }}</span>
+                                </div>
+                                <p class="congrats-sub">
+                                    Active Package: <strong style="color:#FBBF24">{{ $activePlanLabel }}</strong>
+                                    @if($profileExpiryCarbon)
+                                        &bull; Valid until <strong>{{ $profileExpiryCarbon->format('d M Y') }}</strong>
+                                        ({{ max(1, (int) now()->diffInDays($profileExpiryCarbon, false)) }} days left)
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+                        <a href="{{ route('plans') }}" class="congrats-link">Manage Plan &rarr;</a>
+                    </div>
+                @endif
 
                 <div class="actions">
                     <a href="{{ route('user.profile.edit') }}" class="btn btn-primary">
@@ -258,19 +377,19 @@
                 <button type="button" class="stat" data-go="history"><b>{{ $history->count() }}</b><span>Watched</span></button>
                 <div class="stat static"><b>{{ $hoursLabel }}</b><span>Hours</span></div>
             </div>
-            @php $planSummary = app(\App\Services\DownloadQuota::class)->summary($user); @endphp
-            <a href="{{ route('plans') }}" class="plan-card {{ $planSummary['unlimited'] ? 'is-premium' : '' }}">
+
+            <a href="{{ route('plans') }}" class="plan-card {{ $profileIsPremium ? 'is-premium' : '' }}">
                 <span>
-                    <b>{{ $planSummary['unlimited'] ? 'Premium plan' : 'Free plan' }}</b>
+                    <b>{{ $profileIsPremium ? $activePlanLabel . ' (' . ($isYearlyPackage ? 'Yearly' : 'Monthly') . ')' : 'Free plan' }}</b>
                     <small>
-                        @if($planSummary['unlimited'])
-                            Unlimited downloads @if($user->premium_until) &middot; until {{ $user->premium_until->format('d M Y') }}@endif
+                        @if($profileIsPremium)
+                            Unlimited downloads @if($profileExpiryCarbon) &middot; until {{ $profileExpiryCarbon->format('d M Y') }}@endif
                         @else
                             {{ $planSummary['remaining'] }} of {{ $planSummary['limit'] }} downloads left{{ $planSummary['period'] === 'month' ? ' this month' : '' }}
                         @endif
                     </small>
                 </span>
-                <em>{{ $planSummary['unlimited'] ? 'Manage' : 'Go Premium' }} &rarr;</em>
+                <em>{{ $profileIsPremium ? 'Manage Plan' : 'Go Premium' }} &rarr;</em>
             </a>
         </div>
 

@@ -113,6 +113,10 @@ class SubscriptionPaymentController extends Controller
         $meta = is_array($payment->meta) ? $payment->meta : [];
         $meta['approved_at'] = now()->toIso8601String();
 
+        $meta = is_array($payment->meta) ? $payment->meta : [];
+        $meta['approved_at'] = now()->toIso8601String();
+        $meta['show_congrats'] = true;
+
         $payment->update([
             'status' => 'paid',
             'transaction_id' => $payment->transaction_id ?: 'BANK-' . $payment->id . '-' . time(),

@@ -165,18 +165,6 @@
 </head>
 
 <body class="min-h-screen font-sans text-slate-100 antialiased selection:bg-orange-500 selection:text-white">
-
-
-    @php
-        $isAdmin = filled(request()->getUser())
-            || session('is_admin')
-            || request()->is('admin/*', 'movies/create', 'movies/*/edit', 'requests');
-
-        $pendingPaymentsCount = ($isAdmin && \Illuminate\Support\Facades\Schema::hasTable('payments'))
-            ? \App\Models\Payment::where('status', 'pending')->count()
-            : 0;
-    @endphp
-
     @php
         $navType = request('type');
         $keepTypeLang = array_filter(['type' => request('type'), 'language' => request('language')]);
@@ -184,7 +172,22 @@
         $sbItem = fn (bool $active) => 'sb-item'.($active ? ' is-active' : '');
         $sbTypeIcons = ['movie' => 'fa-clapperboard', 'series' => 'fa-tv', 'anime' => 'fa-wand-magic-sparkles'];
         $waRequest = 'https://wa.me/'.preg_replace('/\D/', '', (string) config('auracinema.whatsapp_number')).'?text='.rawurlencode("Hi AuraCinema, I'd like to request a movie: ");
-        $isAdmin = (bool) request()->cookie('aura_admin');
+
+        $isAdmin = (bool) request()->cookie('aura_admin')
+            || filled(request()->getUser())
+            || session('is_admin')
+            || request()->is('admin/*', 'movies/create', 'movies/*/edit', 'requests');
+
+        $pendingPaymentsCount = ($isAdmin && \Illuminate\Support\Facades\Schema::hasTable('payments'))
+            ? \App\Models\Payment::where('status', 'pending')->count()
+            : 0;
+
+        $authUser = auth()->user();
+        $authExpiry = $authUser ? ($authUser->premium_until ?? $authUser->premium_expires_at ?? null) : null;
+        $authExpiryCarbon = $authExpiry ? \Illuminate\Support\Carbon::parse($authExpiry) : null;
+        $authIsPremium = $authUser
+            ? ($authExpiryCarbon ? $authExpiryCarbon->isFuture() : (bool) ($authUser->is_premium ?? false))
+            : false;
     @endphp
 
     {{-- Phone top bar: opens the sidebar as a slide-out drawer. Hidden on tablets and desktops. --}}
@@ -195,6 +198,12 @@
             <span class="text-lg font-extrabold tracking-tight">Aura<span class="text-orange-400">Cinema</span></span>
         </a>
         <div class="flex items-center gap-2">
+            @if($isAdmin && $pendingPaymentsCount > 0)
+                <a href="{{ route('admin.payments') }}" aria-label="Pending Payments" class="relative sb-icon-btn text-amber-300">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span class="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-extrabold text-white">{{ $pendingPaymentsCount }}</span>
+                </a>
+            @endif
             <button type="button" data-sb-open data-sb-focus-search aria-label="Search" class="sb-icon-btn"><i class="fa-solid fa-magnifying-glass"></i></button>
             <button type="button" data-theme-toggle aria-label="Switch light / dark theme" class="sb-icon-btn"><i class="fa-solid fa-circle-half-stroke"></i></button>
         </div>
@@ -213,7 +222,7 @@
             <button type="button" data-sb-close aria-label="Close menu" class="sb-icon-btn md:hidden"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        {{-- Live search (script in resources/js/app.js looks for [data-live-search], input[name=q], [data-live-results]) --}}
+        {{-- Live search --}}
         <form action="{{ route('movies.index') }}" method="GET" role="search" data-live-search data-live-url="{{ route('search.live') }}" class="relative px-3 pt-4">
             <label for="q" class="sr-only">Search movies</label>
             <div data-sb-search-field class="relative">
@@ -243,23 +252,12 @@
             </a>
 
             <a href="{{ route('plans') }}" title="Premium" class="{{ $sbItem(request()->routeIs('plans')) }}">
-                <i class="fa-solid fa-crown w-5 text-center text-amber-300"></i><span data-sb-label>Premium</span>
+                <i class="fa-solid fa-crown w-5 text-center text-amber-300"></i>
+                <span data-sb-label class="flex-1">Premium</span>
+                @if($authIsPremium)
+                    <span data-sb-label class="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-amber-300">PRO</span>
+                @endif
             </a>
-
-            @if($isAdmin)
-    <a href="{{ route('admin.payments') }}"
-       class="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold transition {{ request()->routeIs('admin.payments') ? 'bg-purple-600/25 text-white border border-purple-400/30' : 'text-amber-300 hover:bg-white/10' }}">
-        <span class="flex items-center gap-3">
-            <i class="fa-solid fa-receipt w-4 text-center text-amber-400"></i>
-            <span>Payments</span>
-        </span>
-        @if($pendingPaymentsCount > 0)
-            <span class="animate-pulse rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-extrabold text-white">
-                {{ $pendingPaymentsCount }}
-            </span>
-        @endif
-    </a>
-@endif
 
             {{-- Genre --}}
             <details data-menu class="sb-menu">
@@ -297,6 +295,15 @@
             @if($isAdmin)
                 <p data-sb-label class="px-3 pb-1 pt-4 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Admin</p>
                 <div data-sb-admin-rule class="mx-2 my-3 hidden border-t border-white/10"></div>
+
+                <a href="{{ route('admin.payments') }}" title="Payments" class="{{ $sbItem(request()->routeIs('admin.payments')) }}">
+                    <i class="fa-solid fa-receipt w-5 text-center text-amber-300"></i>
+                    <span data-sb-label class="flex-1">Payments</span>
+                    @if($pendingPaymentsCount > 0)
+                        <span class="animate-pulse rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-extrabold text-white">{{ $pendingPaymentsCount }}</span>
+                    @endif
+                </a>
+
                 <a href="{{ route('movies.incomplete') }}" title="Incomplete" class="{{ $sbItem(request()->routeIs('movies.incomplete')) }}"><i class="fa-solid fa-triangle-exclamation w-5 text-center"></i><span data-sb-label>Incomplete</span></a>
                 <a href="{{ route('requests.index') }}" title="Requests" class="{{ $sbItem(request()->routeIs('requests.index')) }}"><i class="fa-solid fa-inbox w-5 text-center"></i><span data-sb-label>Requests</span></a>
                 <a href="{{ route('admin.stats') }}" title="Stats" class="{{ $sbItem(request()->routeIs('admin.stats')) }}"><i class="fa-solid fa-chart-line w-5 text-center"></i><span data-sb-label>Stats</span></a>
@@ -330,16 +337,31 @@
                             {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                         @endif
                     </span>
-                    <span data-sb-label class="min-w-0 flex-1 truncate text-left">{{ auth()->user()->name }}</span>
+                    <span data-sb-label class="flex min-w-0 flex-1 items-center gap-1.5 truncate text-left">
+                        <span class="truncate">{{ auth()->user()->name }}</span>
+                        @if($authIsPremium)
+                            <i class="fa-solid fa-crown shrink-0 text-xs text-amber-300" title="Premium Member"></i>
+                        @endif
+                    </span>
                     <i data-sb-label class="fa-solid fa-chevron-up text-[10px]"></i>
                 </button>
                 <div id="webProfileDropdown" class="glass-panel absolute bottom-full left-3 right-3 z-[80] mb-2 hidden p-2 md:left-auto md:right-auto md:w-60">
                     <div class="mb-1.5 border-b border-white/10 px-3 py-2">
-                        <div class="truncate text-xs font-extrabold text-white">{{ auth()->user()->name }}</div>
+                        <div class="flex items-center justify-between gap-1.5">
+                            <div class="truncate text-xs font-extrabold text-white">{{ auth()->user()->name }}</div>
+                            @if($authIsPremium)
+                                <span class="shrink-0 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-extrabold uppercase text-slate-950">
+                                    <i class="fa-solid fa-crown mr-0.5"></i> Premium
+                                </span>
+                            @endif
+                        </div>
                         <div class="truncate text-[11px] text-slate-400">{{ auth()->user()->email }}</div>
                     </div>
                     <a href="{{ route('user.profile') }}" class="menu-item flex items-center gap-2.5 !px-3 !py-2 text-xs font-semibold">
                         <i class="fa-solid fa-user text-orange-400"></i><span>My Profile &amp; History</span>
+                    </a>
+                    <a href="{{ route('plans') }}" class="menu-item flex items-center gap-2.5 !px-3 !py-2 text-xs font-semibold">
+                        <i class="fa-solid fa-crown text-amber-300"></i><span>{{ $authIsPremium ? 'My Premium Plan' : 'Upgrade to Premium' }}</span>
                     </a>
                     <a href="{{ route('user.profile.edit') }}" class="menu-item flex items-center gap-2.5 !px-3 !py-2 text-xs font-semibold">
                         <i class="fa-solid fa-user-pen text-sky-400"></i><span>Edit Profile</span>
@@ -361,6 +383,71 @@
 
     <div class="aura-shell flex min-h-screen min-w-0 flex-col">
     <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+        {{-- Admin Top Alert Banner when Pending Payments exist --}}
+        @if($isAdmin && $pendingPaymentsCount > 0 && !request()->routeIs('admin.payments'))
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-sm text-amber-200 shadow-lg">
+                <div class="flex items-center gap-2.5">
+                    <span class="flex h-7 w-7 animate-bounce items-center justify-center rounded-full bg-rose-500 text-xs font-extrabold text-white">
+                        {{ $pendingPaymentsCount }}
+                    </span>
+                    <span>
+                        අලුත් <b>Premium Payment Request {{ $pendingPaymentsCount }}ක්</b> approve කිරීමට ඇත!
+                    </span>
+                </div>
+                <a href="{{ route('admin.payments') }}" class="rounded-full bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300">
+                    View &amp; Approve &rarr;
+                </a>
+            </div>
+        @endif
+
+        {{-- User Top Congratulations Banner right after Admin approves Premium --}}
+        @if($authIsPremium && \Illuminate\Support\Facades\Schema::hasTable('payments'))
+            @php
+                $latestPaidPayment = \App\Models\Payment::with('plan')
+                    ->where('user_id', $authUser->id)
+                    ->where('status', 'paid')
+                    ->latest('paid_at')
+                    ->first();
+
+                $showCongratsBanner = $latestPaidPayment && (($latestPaidPayment->meta['show_congrats'] ?? false) === true);
+
+                if ($showCongratsBanner) {
+                    $updatedMeta = $latestPaidPayment->meta;
+                    $updatedMeta['show_congrats'] = false;
+                    $latestPaidPayment->update(['meta' => $updatedMeta]);
+                }
+            @endphp
+
+            @if($showCongratsBanner)
+                <div id="premiumCongratsBanner" class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-purple-600/20 to-amber-500/20 p-4 text-sm text-white shadow-xl">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-400 text-xl text-slate-950 shadow-md">
+                            <i class="fa-solid fa-crown"></i>
+                        </div>
+                        <div>
+                            <div class="text-base font-extrabold text-amber-300">
+                                🎉 Congratulations, {{ $authUser->name }}! ඔබ දැන් Premium සාමාජිකයෙකි!
+                            </div>
+                            <p class="text-xs text-slate-200">
+                                ඔබගේ <b>{{ $latestPaidPayment->plan?->name ?? 'Premium' }}</b> පැකේජය සක්‍රීයයි
+                                @if($authExpiryCarbon)
+                                    (Valid until <b>{{ $authExpiryCarbon->format('d M Y') }}</b>).
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('user.profile') }}" class="rounded-full bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300">
+                            View Profile
+                        </a>
+                        <button type="button" onclick="document.getElementById('premiumCongratsBanner').remove()" class="rounded-lg px-2 py-1 text-xs text-slate-300 hover:bg-white/10">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            @endif
+        @endif
+
         @if(session('success'))
             <div data-autoclose="5000" class="mb-6 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300" role="status">
                 <i class="fa-solid fa-circle-check"></i><span>{{ session('success') }}</span>
@@ -379,24 +466,7 @@
         @endif
 
         @yield('content')
-
-        @if($isAdmin && $pendingPaymentsCount > 0 && !request()->routeIs('admin.payments'))
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-sm text-amber-200 shadow-lg">
-        <div class="flex items-center gap-2.5">
-            <span class="flex h-7 w-7 animate-bounce items-center justify-center rounded-full bg-rose-500 text-xs font-extrabold text-white">
-                {{ $pendingPaymentsCount }}
-            </span>
-            <span>
-                අලුත් <b>Premium Payment Request {{ $pendingPaymentsCount }}ක්</b> approve කිරීමට ඇත!
-            </span>
-        </div>
-        <a href="{{ route('admin.payments') }}" class="rounded-full bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300">
-            View &amp; Approve &rarr;
-        </a>
-    </div>
-@endif
     </main>
-
 
     <footer class="mt-10 border-t border-white/10 py-10 text-center text-xs text-slate-500">
         <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm font-extrabold text-white">
@@ -417,7 +487,7 @@
     </footer>
     </div>{{-- /.aura-shell --}}
 
-    {{-- Bottom Floating App Install Banner (Shows at page bottom, hides when scrolling back up) --}}
+    {{-- Bottom Floating App Install Banner --}}
     <div id="appInstallBanner" role="region" aria-label="Install AuraCinema App">
         <button type="button" onclick="dismissInstallBanner()" aria-label="Close" class="aura-banner-close">
             <i class="fa-solid fa-xmark"></i>
@@ -474,7 +544,6 @@
             </div>
 
             <div class="mt-4 space-y-2.5 text-[13px] leading-snug">
-                {{-- Step 1 --}}
                 <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500/20 text-xs font-extrabold text-orange-400">1</span>
                     <p class="text-slate-200">
@@ -482,7 +551,6 @@
                     </p>
                 </div>
 
-                {{-- Step 2 --}}
                 <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-500/20 text-xs font-extrabold text-sky-400">2</span>
                     <p class="text-slate-200">
@@ -494,7 +562,6 @@
                     </p>
                 </div>
 
-                {{-- Step 3 --}}
                 <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-extrabold text-emerald-400">3</span>
                     <p class="text-slate-200">
@@ -538,7 +605,6 @@
                 </div>
 
                 <div class="mt-4 space-y-2.5">
-                    {{-- Message 1: Brave Browser Notice --}}
                     <div class="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-sm leading-relaxed text-slate-200">
                         <i class="fa-solid fa-shield-halved mt-1 shrink-0 text-emerald-400"></i>
                         <p>
@@ -546,7 +612,6 @@
                         </p>
                     </div>
 
-                    {{-- Message 2: Watch Now Sinhala Sub Notice --}}
                     <div class="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-sm leading-relaxed text-slate-200">
                         <i class="fa-solid fa-closed-captioning mt-1 shrink-0 text-purple-400"></i>
                         <p>
@@ -570,7 +635,6 @@
     @endif
 
     <script>
-        // Welcome notice: only the first time the website opens in this tab/visit. Coming back to Home later does not show it again.
         (function () {
             var popup = document.getElementById('auraWelcomePopup');
             if (!popup) return;
@@ -601,7 +665,6 @@
             }
         }
 
-        // ---- Theme + sidebar (state saved in localStorage; the head script restores it before paint) ----
         (function () {
             var root = document.documentElement;
             var save = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -653,7 +716,6 @@
                 }
             });
 
-            // Collapsed (icons only): the search icon re-opens the full sidebar and focuses the box.
             var searchToggle = document.querySelector('[data-sb-search-toggle]');
             if (searchToggle) searchToggle.addEventListener('click', function () {
                 root.setAttribute('data-sb', 'expanded');
@@ -675,7 +737,6 @@
     </script>
 
     <script>
-        // Scroll-to-Bottom Install Banner + Smart iOS/Android Click Handler
         (function () {
             var banner = document.getElementById('appInstallBanner');
             var iosModal = document.getElementById('auraIosModal');
@@ -686,7 +747,6 @@
             var isStandalone = window.navigator.standalone === true ||
                 (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 
-            // දැනටමත් Home Screen PWA app එක ඇතුළේ නම් banner එක පෙන්වන්නේ නෑ
             if (isStandalone) {
                 banner.remove();
                 return;
@@ -711,7 +771,6 @@
                     document.documentElement.scrollHeight
                 );
 
-                // Page එකේ පහළටම (120px ඇතුළත) scroll කළාම පෙන්වයි; උඩට scroll කළාම නැති වෙලා යයි
                 var nearBottom = (scrollTop > 80) && (scrollTop + winHeight >= docHeight - 120);
 
                 if (nearBottom) {
@@ -734,14 +793,12 @@
 
             window.handleAppInstallClick = function (event) {
                 if (isIos) {
-                    // iPhone/iPad වල APK download නවත්තලා Safari Add to Home Screen guide එක පෙන්වයි
                     event.preventDefault();
                     banner.classList.remove('is-visible');
                     if (iosModal) {
                         iosModal.style.display = 'flex';
                     }
                 }
-                // Android / Desktop වලදී normal APK link එක කෙළින්ම download වෙනවා
             };
 
             window.closeIosModal = function () {
