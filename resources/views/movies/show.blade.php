@@ -69,6 +69,7 @@
 
     $hasAnyPlayer = $defaultIsR2 || filled($defaultEmbedSrc);
     $hasBothServers = $hasR2Movie && filled($movie->embed_url);
+    $isAdFreeMovie = (bool) ($movie->is_ad_free ?? false) || $defaultIsR2;
 @endphp
 
 @section('content')
@@ -115,7 +116,7 @@
     @endphp
 
     <div data-reveal data-spotlight class="relative isolate mb-10 max-w-5xl overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-xl shadow-black/30">
-        {{-- Banner: a blurred copy of the poster + Ad-Free Browser Notice --}}
+        {{-- Banner: a blurred copy of the poster + Ad-Free / Browser Notice --}}
         <div class="relative min-h-[12rem] overflow-hidden sm:h-40 sm:min-h-0">
             @if($movie->image)
                 <img src="{{ $movie->poster_url }}" alt="" aria-hidden="true" width="48" height="72" loading="lazy" decoding="async"
@@ -123,32 +124,48 @@
             @endif
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/35 to-transparent"></div>
 
-            {{-- Prominent Sinhala Ad-Free Browser Notice + Smart Download Button --}}
+            {{-- Old Streamtape movies show Brave Browser guide; Ads Free movies show clean 100% Ads Free badge --}}
             <div class="relative z-10 flex h-full items-start justify-center px-4 pb-24 pt-4 sm:items-center sm:justify-start sm:pb-4 sm:pl-48 sm:pr-6">
-                <div class="flex w-full max-w-3xl flex-col gap-3 rounded-2xl border border-orange-400/25 bg-black/45 px-4 py-3 text-left shadow-lg shadow-black/30 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
-                    <div class="flex min-w-0 items-center gap-3.5">
-                        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500/25 to-amber-500/15 text-lg text-orange-400 ring-1 ring-orange-400/35 sm:h-11 sm:w-11 sm:text-xl">
-                            <i class="fa-solid fa-shield-halved"></i>
+                @if(! $isAdFreeMovie)
+                    <div class="flex w-full max-w-3xl flex-col gap-3 rounded-2xl border border-orange-400/25 bg-black/45 px-4 py-3 text-left shadow-lg shadow-black/30 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
+                        <div class="flex min-w-0 items-center gap-3.5">
+                            <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500/25 to-amber-500/15 text-lg text-orange-400 ring-1 ring-orange-400/35 sm:h-11 sm:w-11 sm:text-xl">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-extrabold leading-snug tracking-tight text-white sm:text-base md:text-lg">
+                                    Ads නැතුව බලන්න <span class="text-orange-400">Brave Browser</span> හෝ <span class="text-amber-300">AdBlock Browser</span> එකක් භාවිතා කරන්න
+                                </p>
+                                <p class="mt-0.5 text-[11px] font-medium text-slate-300/90 sm:text-xs">
+                                    කිසිදු Ad බාධාවකින් තොරව පහසුවෙන් චිත්‍රපට නැරඹීම සඳහා නිර්දේශිතයි.
+                                </p>
+                            </div>
+                        </div>
+
+                        <a id="auraBannerBraveDl"
+                           href="https://brave.com/download/"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-md shadow-orange-500/25 transition hover:from-orange-400 hover:to-amber-400">
+                            <i class="fa-solid fa-download text-[11px]"></i>
+                            <span>Get Brave</span>
+                        </a>
+                    </div>
+                @else
+                    <div class="flex w-full max-w-3xl items-center gap-3.5 rounded-2xl border border-emerald-400/30 bg-black/45 px-4 py-3 text-left shadow-lg shadow-black/30 backdrop-blur-md sm:px-5 sm:py-3.5">
+                        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-500/25 to-teal-500/15 text-lg text-emerald-400 ring-1 ring-emerald-400/35 sm:h-11 sm:w-11 sm:text-xl">
+                            <i class="fa-solid fa-bolt"></i>
                         </div>
                         <div class="min-w-0">
                             <p class="text-sm font-extrabold leading-snug tracking-tight text-white sm:text-base md:text-lg">
-                                Ads නැතුව බලන්න <span class="text-orange-400">Brave Browser</span> හෝ <span class="text-amber-300">AdBlock Browser</span> එකක් භාවිතා කරන්න
+                                <span class="text-emerald-400">100% Ads Free</span> &middot; AuraCinema High-Speed Server
                             </p>
                             <p class="mt-0.5 text-[11px] font-medium text-slate-300/90 sm:text-xs">
-                                කිසිදු Ad බාධාවකින් තොරව පහසුවෙන් චිත්‍රපට නැරඹීම සඳහා නිර්දේශිතයි.
+                                කිසිදු Ad බාධාවකින් තොරව සිංහල උපසිරැසි සමඟ ඉතා වේගයෙන් නරඹන්න.
                             </p>
                         </div>
                     </div>
-
-                    <a id="auraBannerBraveDl"
-                       href="https://brave.com/download/"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-md shadow-orange-500/25 transition hover:from-orange-400 hover:to-amber-400">
-                        <i class="fa-solid fa-download text-[11px]"></i>
-                        <span>Get Brave</span>
-                    </a>
-                </div>
+                @endif
             </div>
         </div>
 
@@ -168,6 +185,11 @@
                     @if(request()->cookie('aura_admin') && $movie->is_hidden)
                         <span class="rounded-full bg-amber-500 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-black">
                             <i class="fa-solid fa-eye-slash"></i> Hidden
+                        </span>
+                    @endif
+                    @if($isAdFreeMovie)
+                        <span class="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-emerald-300 ring-1 ring-emerald-400/40">
+                            <i class="fa-solid fa-bolt"></i> Ads Free
                         </span>
                     @endif
                     <a href="{{ route('movies.index', ['type' => $movie->type]) }}" class="chip">{{ $movie->type_label }}</a>
@@ -213,7 +235,7 @@
                             $primaryDl = $quickDownloads[0];
                         @endphp
                         <a href="{{ $primaryDl['url'] }}"
-                           data-dl-notice
+                           @if(! $isAdFreeMovie) data-dl-notice @endif
                            target="_blank"
                            rel="noopener noreferrer"
                            class="btn-download">
@@ -428,7 +450,7 @@
                         {{-- 2. Direct Download Button --}}
                         @if(!empty($epDlUrl))
                             <a href="{{ $epDlUrl }}"
-                               data-dl-notice
+                               @if(! $isAdFreeMovie) data-dl-notice @endif
                                target="_blank"
                                rel="noopener noreferrer"
                                class="mt-2 flex w-full items-center justify-center gap-1.5 rounded bg-blue-600/20 py-1.5 text-xs font-medium text-blue-400 transition hover:bg-blue-600 hover:text-white">
@@ -525,7 +547,6 @@
     @endif
 
     @if($hasAnyPlayer)
-
         <section data-reveal class="mt-10" id="watch">
             <style>
                 @keyframes auraRingSpin { to { transform: rotate(360deg); } }
@@ -562,19 +583,6 @@
                     color: #ffffff;
                     font-size: clamp(15px, 2.2vw, 22px);
                     line-height: 1.45;
-                    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-                }
-
-                #auraPlayerShell .plyr__captions {
-                    font-size: clamp(14px, 2.2vw, 22px) !important;
-                    line-height: 1.5 !important;
-                    padding-bottom: 14px !important;
-                }
-                #auraPlayerShell .plyr__caption {
-                    background: rgba(0, 0, 0, 0.8) !important;
-                    color: #ffffff !important;
-                    padding: 4px 12px !important;
-                    border-radius: 6px !important;
                     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
                 }
 
@@ -622,7 +630,7 @@
                     </div>
                 </div>
 
-                @if($defaultIsR2)
+                @if($isAdFreeMovie)
                     <p id="auraPlayerNoticeText" class="mt-1.5 text-xs font-semibold leading-relaxed text-emerald-400 sm:text-sm">
                         <i class="fa-solid fa-circle-check mr-1"></i>
                         Ads නැති High-Speed Player එකයි. {{ $defaultR2Sub !== '' ? 'සිංහල Subtitle ස්වයංක්‍රීයව වැටේ (CC button එකෙන් ON/OFF කළ හැක).' : 'කිසිදු Ad බාධාවකින් තොරව නරඹන්න.' }}
@@ -713,7 +721,9 @@
                             <i class="fa-solid fa-hard-drive text-orange-500"></i> Select Quality &amp; Download
                         </h3>
 
-                        @include('movies._download_notice')
+                        @if(! $isAdFreeMovie)
+                            @include('movies._download_notice')
+                        @endif
 
                         <div data-reveal-stagger class="space-y-3">
                             @foreach($quickDownloads as $dl)
@@ -728,7 +738,7 @@
                                     $dlTierLabel = ['4k' => '4K', 'fhd' => 'FHD', 'hd' => 'HD', 'sd' => 'SD'][$dlTier];
                                 @endphp
                                 <a href="{{ $dl['url'] }}"
-                                   data-dl-notice
+                                   @if(! $isAdFreeMovie) data-dl-notice @endif
                                    target="_blank"
                                    rel="noopener noreferrer"
                                    data-tier="{{ $dlTier }}"
@@ -825,78 +835,80 @@
         </section>
     @endif
 
-    {{-- Download Notice Popup Modal --}}
-    <dialog data-dl-modal data-autoclose="5000" aria-label="Download notice"
-            class="fixed inset-0 m-auto w-[min(92vw,24rem)] overflow-hidden rounded-3xl border border-white/15 bg-zinc-950 p-0 text-white shadow-2xl shadow-black/80 backdrop:bg-black/80 backdrop:backdrop-blur-sm">
-        <div class="relative p-6 text-center">
-            <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400"></div>
-            <button type="button" data-dl-close aria-label="Close"
-                    class="absolute right-3.5 top-3.5 grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white transition hover:bg-orange-500">
-                <i class="fa-solid fa-xmark text-sm"></i>
-            </button>
+    {{-- Download Notice Popup Modal (Old Streamtape movies only) --}}
+    @if(! $isAdFreeMovie)
+        <dialog data-dl-modal data-autoclose="5000" aria-label="Download notice"
+                class="fixed inset-0 m-auto w-[min(92vw,24rem)] overflow-hidden rounded-3xl border border-white/15 bg-zinc-950 p-0 text-white shadow-2xl shadow-black/80 backdrop:bg-black/80 backdrop:backdrop-blur-sm">
+            <div class="relative p-6 text-center">
+                <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400"></div>
+                <button type="button" data-dl-close aria-label="Close"
+                        class="absolute right-3.5 top-3.5 grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white transition hover:bg-orange-500">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
 
-            <div class="mx-auto mb-3 mt-1 grid h-14 w-14 place-items-center rounded-2xl bg-orange-500/15 text-2xl text-orange-400 ring-1 ring-orange-500/30">
-                <i class="fa-solid fa-download"></i>
+                <div class="mx-auto mb-3 mt-1 grid h-14 w-14 place-items-center rounded-2xl bg-orange-500/15 text-2xl text-orange-400 ring-1 ring-orange-500/30">
+                    <i class="fa-solid fa-download"></i>
+                </div>
+
+                <span class="mb-1 inline-block text-[11px] font-bold uppercase tracking-widest text-orange-400">
+                    AuraCinema Notice
+                </span>
+
+                <p class="mb-5 mt-2 text-lg font-extrabold leading-snug text-amber-300">
+                    Ads close කරලා download කරගන්න
+                </p>
+
+                <a href="#" target="_blank" rel="noopener noreferrer" data-dl-ok
+                   class="block w-full rounded-full bg-orange-500 py-3 text-sm font-extrabold uppercase tracking-wider text-white shadow-lg shadow-orange-500/25 transition hover:bg-orange-400">
+                    OK &middot; Download
+                </a>
             </div>
+        </dialog>
 
-            <span class="mb-1 inline-block text-[11px] font-bold uppercase tracking-widest text-orange-400">
-                AuraCinema Notice
-            </span>
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const dlBtns = document.querySelectorAll('[data-dl-notice]');
+                const dlModal = document.querySelector('[data-dl-modal]');
+                const dlClose = document.querySelector('[data-dl-close]');
+                const dlOk = document.querySelector('[data-dl-ok]');
 
-            <p class="mb-5 mt-2 text-lg font-extrabold leading-snug text-amber-300">
-                Ads close කරලා download කරගන්න
-            </p>
+                if (!dlBtns.length || !dlModal || !dlOk) return;
 
-            <a href="#" target="_blank" rel="noopener noreferrer" data-dl-ok
-               class="block w-full rounded-full bg-orange-500 py-3 text-sm font-extrabold uppercase tracking-wider text-white shadow-lg shadow-orange-500/25 transition hover:bg-orange-400">
-                OK &middot; Download
-            </a>
-        </div>
-    </dialog>
+                dlBtns.forEach((btn) => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        dlOk.href = btn.href;
+                        const fname = btn.dataset.dlFilename;
+                        if (fname) {
+                            dlOk.setAttribute('download', fname);
+                        } else {
+                            dlOk.removeAttribute('download');
+                        }
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const dlBtns = document.querySelectorAll('[data-dl-notice]');
-            const dlModal = document.querySelector('[data-dl-modal]');
-            const dlClose = document.querySelector('[data-dl-close]');
-            const dlOk = document.querySelector('[data-dl-ok]');
+                        if (typeof dlModal.showModal === 'function') {
+                            dlModal.showModal();
+                        } else {
+                            dlModal.setAttribute('open', '');
+                        }
+                    });
+                });
 
-            if (!dlBtns.length || !dlModal || !dlOk) return;
-
-            dlBtns.forEach((btn) => {
-                btn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    dlOk.href = btn.href;
-                    const fname = btn.dataset.dlFilename;
-                    if (fname) {
-                        dlOk.setAttribute('download', fname);
+                const closeDlModal = () => {
+                    if (typeof dlModal.close === 'function') {
+                        dlModal.close();
                     } else {
-                        dlOk.removeAttribute('download');
+                        dlModal.removeAttribute('open');
                     }
+                };
 
-                    if (typeof dlModal.showModal === 'function') {
-                        dlModal.showModal();
-                    } else {
-                        dlModal.setAttribute('open', '');
-                    }
+                dlClose?.addEventListener('click', closeDlModal);
+                dlOk?.addEventListener('click', () => setTimeout(closeDlModal, 150));
+                dlModal.addEventListener('click', (e) => {
+                    if (e.target === dlModal) closeDlModal();
                 });
             });
-
-            const closeDlModal = () => {
-                if (typeof dlModal.close === 'function') {
-                    dlModal.close();
-                } else {
-                    dlModal.removeAttribute('open');
-                }
-            };
-
-            dlClose?.addEventListener('click', closeDlModal);
-            dlOk?.addEventListener('click', () => setTimeout(closeDlModal, 150));
-            dlModal.addEventListener('click', (e) => {
-                if (e.target === dlModal) closeDlModal();
-            });
-        });
-    </script>
+        </script>
+    @endif
 
     @php
         $hasAnyTelegram = $movie->telegram_url || $movie->episodes->contains(fn ($e) => filled($e->telegram_url));
@@ -988,8 +1000,6 @@
     @endif
 
     @if($hasAnyPlayer)
-    
-
         @if(! $defaultIsR2)
             {{-- Subtitle Instruction Popup Modal (for Streamtape embeds) --}}
             <dialog data-sub-guide-modal aria-label="Sinhala Subtitle Guide"
@@ -1087,7 +1097,6 @@
             let auraHideLoaderFn = null;
             let auraPlayClickTriggered = false;
             let auraCurrentEpisodeId = 0;
-            let auraPlyrInstance = null;
             let auraActiveSubBlobUrl = null;
 
             function sanitizeStreamtapeEmbedUrl(url) {
@@ -1130,11 +1139,6 @@
                     auraShowLoaderFn(titleText || '', 3000);
                 }
 
-                if (auraPlyrInstance) {
-                    try { auraPlyrInstance.destroy(); } catch (_) {}
-                    auraPlyrInstance = null;
-                }
-
                 const watchHeading = document.getElementById('watch-title');
                 if (watchHeading && titleText) {
                     watchHeading.textContent = titleText;
@@ -1169,17 +1173,6 @@
 
                 container.appendChild(video);
 
-                if (typeof Plyr !== 'undefined') {
-                    auraPlyrInstance = new Plyr(video, {
-                        captions: { active: true, update: true, language: 'si' },
-                        controls: [
-                            'play-large', 'rewind', 'play', 'fast-forward',
-                            'progress', 'current-time', 'duration', 'mute',
-                            'volume', 'captions', 'settings', 'pip', 'fullscreen'
-                        ],
-                    });
-                }
-
                 const hideNow = () => {
                     if (typeof auraHideLoaderFn === 'function') auraHideLoaderFn();
                 };
@@ -1188,7 +1181,6 @@
                     if (startAtSeconds > 0 && Number.isFinite(video.duration) && startAtSeconds < video.duration) {
                         video.currentTime = startAtSeconds;
                     }
-                    // Force Sinhala text track ON by default
                     for (let i = 0; i < video.textTracks.length; i++) {
                         video.textTracks[i].mode = 'showing';
                     }
@@ -1381,10 +1373,6 @@
                 });
 
                 switchEmbedBtn?.addEventListener('click', () => {
-                    if (auraPlyrInstance) {
-                        try { auraPlyrInstance.destroy(); } catch (_) {}
-                        auraPlyrInstance = null;
-                    }
                     isPlayingStarted = true;
                     embedContainer.innerHTML = '';
                     const iframe = document.createElement('iframe');
@@ -1400,20 +1388,20 @@
                 });
                 @endif
 
-                // Fullscreen button support for Plyr R2 video
+                // Fullscreen button support for Native R2 video
                 document.querySelector('[data-fullscreen-btn]')?.addEventListener('click', (e) => {
-                const r2Video = document.getElementById('auraR2Video');
-                if (r2Video) {
-                    e.stopImmediatePropagation();
-                    if (document.fullscreenElement) {
-                        document.exitFullscreen?.();
-                    } else if (r2Video.requestFullscreen) {
-                        r2Video.requestFullscreen();
-                    } else if (r2Video.webkitEnterFullscreen) {
-                        r2Video.webkitEnterFullscreen();
+                    const r2Video = document.getElementById('auraR2Video');
+                    if (r2Video) {
+                        e.stopImmediatePropagation();
+                        if (document.fullscreenElement) {
+                            document.exitFullscreen?.();
+                        } else if (r2Video.requestFullscreen) {
+                            r2Video.requestFullscreen();
+                        } else if (r2Video.webkitEnterFullscreen) {
+                            r2Video.webkitEnterFullscreen();
+                        }
                     }
-                }
-            }, true);
+                }, true);
 
                 // Streamtape Iframe blur loader + observer (preserved for old Streamtape videos)
                 window.addEventListener('blur', () => {
@@ -1493,10 +1481,6 @@
 
                 document.querySelectorAll('[data-episode-btn]').forEach((btn, idx) => {
                     btn.addEventListener('click', () => {
-                        if (auraPlyrInstance) {
-                            try { auraPlyrInstance.destroy(); } catch (_) {}
-                            auraPlyrInstance = null;
-                        }
                         isPlayingStarted = true;
                         auraPlayClickTriggered = false;
                         const epNum = parseInt(btn.dataset.episode || '', 10);

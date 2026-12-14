@@ -151,6 +151,7 @@ class MovieController extends Controller
             'heroes' => $recent->filter(fn ($m) => $m->image)->take(5)->values(),
             'latest' => $recent->take(20),
             'watchWithSub' => Movie::withCount('episodes')->tap($visibleScope)->where('watch_with_sub', true)->latest()->take(30)->get(),
+            'adFreeMovies' => Movie::withCount('episodes')->tap($visibleScope)->where('is_ad_free', true)->latest()->take(30)->get(),
             'withTrailers' => $recent->filter(fn ($m) => $m->isIncomplete())->take(20)->values(),
             'fullMovies' => Movie::withCount('episodes')->tap($visibleScope)->latest()->limit(200)->get(),
         ]);
@@ -622,6 +623,7 @@ class MovieController extends Controller
 
         $data['is_completed'] = ! empty($validated['episodes']) && ! empty($validated['is_completed']);
         $data['watch_with_sub'] = ! empty($validated['watch_with_sub']);
+        $data['is_ad_free'] = ! empty($validated['is_ad_free']);
         $data['is_hidden'] = ! empty($validated['is_hidden']);
         $data['tags'] = Movie::normalizeTags($validated['tags'] ?? null);
         $data['type'] = $validated['type'] ?? $movie?->type ?? 'movie';
@@ -692,6 +694,7 @@ class MovieController extends Controller
             'tags' => ['nullable', 'string', 'max:300'],
             'is_completed' => ['nullable', 'boolean'],
             'watch_with_sub' => ['nullable', 'boolean'],
+            'is_ad_free' => ['nullable', 'boolean'],
             'is_hidden' => ['nullable', 'boolean'],
             'episodes' => ['nullable', 'array', 'max:500'],
             'episodes.*.number' => ['required', 'integer', 'between:1,9999'],

@@ -35,6 +35,7 @@ class Movie extends Model
         'watch_with_sub',
         'trailer_embed_url',
         'is_hidden',
+        'is_ad_free',
     ];
 
     protected $casts = [
@@ -43,6 +44,7 @@ class Movie extends Model
         'is_completed' => 'boolean',
         'watch_with_sub' => 'boolean',
         'is_hidden' => 'boolean',
+        'is_ad_free' => 'boolean',
     ];
 
     /** Episodes of a series, in order (episode 1 first). */

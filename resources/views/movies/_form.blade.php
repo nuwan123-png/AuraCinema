@@ -175,6 +175,19 @@
     </label>
 </div>
 
+{{-- Ads Free Checkbox --}}
+<div class="rounded-md border border-sky-500/30 bg-sky-500/10 p-3">
+    <input type="hidden" name="is_ad_free" value="0">
+    <label class="flex cursor-pointer items-center gap-2 text-sm font-semibold text-sky-200">
+        <input type="checkbox"
+               name="is_ad_free"
+               value="1"
+               @checked(old('is_ad_free', $movie?->is_ad_free ?? request()->boolean('is_ad_free')))
+               class="h-4 w-4 accent-sky-500">
+        <i class="fa-solid fa-bolt text-sky-400"></i> Ads Free (Ads නැතුව online බලන්න පුළුවන් ලැයිස්තුවට දමන්න)
+    </label>
+</div>
+
 {{-- Episodes --}}
 <div class="rounded-md border border-white/10 bg-black/20 p-3">
     <input type="hidden" name="has_episodes" value="0">
