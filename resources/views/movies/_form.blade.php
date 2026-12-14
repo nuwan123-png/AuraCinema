@@ -33,8 +33,6 @@
     <input id="title" type="text" name="title" required maxlength="255" value="{{ old('title', $movie?->title) }}" class="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white focus:border-orange-400/60 focus:outline-none">
 </div>
 
-{{-- Language: saved to its own column so the mobile app / navbar language filter matches it directly
-     instead of guessing from the free-text Keywords field. --}}
 <div>
     <label for="language" class="mb-1.5 block text-xs font-semibold text-slate-300">Language</label>
     <select id="language" name="language" class="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white focus:border-orange-400/60 focus:outline-none">
@@ -118,7 +116,7 @@
     <input id="trailer" type="file" name="trailer" accept="video/mp4,video/webm,video/quicktime,video/x-matroska" class="w-full rounded-md border border-white/10 bg-black/30 p-2 text-xs text-slate-400">
 </div>
 
-{{-- Gallery: movie stills shown in a slider on the movie page --}}
+{{-- Gallery --}}
 @php
     $galleryItems = $movie?->gallery_items ?? [];
     $castRows = old('cast') !== null
@@ -142,7 +140,7 @@
     @error('gallery_new.*') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
 </div>
 
-{{-- Cast: name, role and photo for each actor --}}
+{{-- Cast --}}
 <div class="rounded-md border border-white/10 bg-black/20 p-3" data-cast-panel>
     <p class="mb-2 text-xs font-semibold text-slate-300"><i class="fa-solid fa-users text-orange-400"></i> Cast (up to 24, photos resized automatically)</p>
     <div data-cast-list class="space-y-2">
@@ -177,14 +175,14 @@
     </label>
 </div>
 
-{{-- Episodes: tick the box to add Streamtape links for each episode (series / anime) --}}
+{{-- Episodes --}}
 <div class="rounded-md border border-white/10 bg-black/20 p-3">
     <input type="hidden" name="has_episodes" value="0">
     <label class="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-200">
         <input type="checkbox" id="has_episodes" name="has_episodes" value="1" data-episodes-toggle @checked($hasEpisodes) class="h-4 w-4 accent-orange-500">
         This title has episodes
     </label>
-    <p class="mt-1 text-xs text-slate-500">Tick this for a series or anime, then add a Streamtape embed link, download link, and Telegram link for each episode.</p>
+    <p class="mt-1 text-xs text-slate-500">Tick this for a series or anime, then add a Cloudflare R2 (.mp4) or Streamtape embed link, subtitle link, download link, and Telegram link for each episode.</p>
 
     <div data-episodes-panel id="episodes_ui" class="{{ $hasEpisodes ? '' : 'hidden' }} mt-4 space-y-3">
         <div data-episode-list class="space-y-2">
@@ -219,7 +217,6 @@
         </div>
         <p class="text-xs text-slate-500">Empty rows are ignored. Episode numbers must be different from each other.</p>
 
-        {{-- Completed: when ticked, the poster shows a COMPLETED badge instead of NEW --}}
         <input type="hidden" name="is_completed" value="0">
         <label class="flex cursor-pointer items-center gap-2 rounded-md border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-sm font-semibold text-sky-200">
             <input type="checkbox" name="is_completed" value="1" @checked(old('is_completed', $movie?->is_completed ?? false)) class="h-4 w-4 accent-sky-500">
@@ -229,6 +226,24 @@
 </div>
 
 <div data-movie-only class="{{ $hasEpisodes ? 'hidden' : '' }}">
+    {{-- Cloudflare R2 Ad-Free Direct MP4 Player --}}
+    <div class="mt-6 space-y-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <label for="stream_url" class="block text-xs font-bold text-emerald-300">
+            <i class="fa-solid fa-cloud-bolt mr-1"></i> Cloudflare R2 Direct Video Link (Ad-Free MP4 Player)
+        </label>
+        <input id="stream_url"
+               type="url"
+               name="stream_url"
+               maxlength="500"
+               value="{{ old('stream_url', $movie?->stream_url) }}"
+               placeholder="https://pub-xxxxxxxx.r2.dev/movies/movie-720p.mp4"
+               class="w-full rounded-md border border-emerald-500/30 bg-black/40 px-3 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none">
+        <p class="text-xs text-emerald-200/80">
+            <code>auracinema-videos</code> bucket එකේ public <code>.mp4</code> link එක මෙතනට දාන්න. Ads නැතුව සිංහල Subtitle එක්කම play වේ.
+        </p>
+        @error('stream_url') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
+    </div>
+
     <div data-stream-field class="mt-6">
         <label for="embed_url" class="mb-1.5 block text-xs font-semibold text-slate-300"><i class="fa-solid fa-play text-orange-400"></i> Watch now (Streamtape, YouTube, Vimeo, Bunny Stream or Cloudflare Stream)</label>
         <input id="embed_url" type="text" name="embed_url" maxlength="800" value="{{ old('embed_url', $movie?->embed_url) }}" placeholder="Paste the player link or the whole iframe code"
@@ -237,23 +252,23 @@
     </div>
 
     <div class="mt-6 space-y-4 rounded-lg border border-white/10 bg-white/5 p-4">
-        <h3 class="text-sm font-bold text-orange-400">Download Links (Streamtape)</h3>
-        
+        <h3 class="text-sm font-bold text-orange-400">Download Links (R2 / Streamtape)</h3>
+
         <div>
             <label for="download_480p" class="mb-1 block text-xs font-semibold">480p Download Link</label>
-            <input type="url" name="download_480p" id="download_480p" value="{{ old('download_480p', $movie->download_480p ?? '') }}" class="w-full rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none" placeholder="https://streamtape.com/v/...">
+            <input type="url" name="download_480p" id="download_480p" value="{{ old('download_480p', $movie->download_480p ?? '') }}" class="w-full rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none" placeholder="https://pub-xxxx.r2.dev/... or https://streamtape.com/v/...">
             @error('download_480p') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
         </div>
 
         <div>
             <label for="download_720p" class="mb-1 block text-xs font-semibold">720p Download Link</label>
-            <input type="url" name="download_720p" id="download_720p" value="{{ old('download_720p', $movie->download_720p ?? '') }}" class="w-full rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none" placeholder="https://streamtape.com/v/...">
+            <input type="url" name="download_720p" id="download_720p" value="{{ old('download_720p', $movie->download_720p ?? '') }}" class="w-full rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none" placeholder="https://pub-xxxx.r2.dev/... or https://streamtape.com/v/...">
             @error('download_720p') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
         </div>
 
         <div>
             <label for="download_1080p" class="mb-1 block text-xs font-semibold">1080p Download Link</label>
-            <input type="url" name="download_1080p" id="download_1080p" value="{{ old('download_1080p', $movie->download_1080p ?? '') }}" class="w-full rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none" placeholder="https://streamtape.com/v/...">
+            <input type="url" name="download_1080p" id="download_1080p" value="{{ old('download_1080p', $movie->download_1080p ?? '') }}" class="w-full rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none" placeholder="https://pub-xxxx.r2.dev/... or https://streamtape.com/v/...">
             @error('download_1080p') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
         </div>
 
@@ -263,12 +278,24 @@
             @error('telegram_url') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
         </div>
     </div>
-        
+
     <div class="mt-6 space-y-4 rounded-lg border border-white/10 bg-white/5 p-4">
-        <h3 class="text-sm font-bold text-orange-400">Subtitle Link</h3>
+        <h3 class="text-sm font-bold text-orange-400">
+            <i class="fa-solid fa-closed-captioning mr-1"></i> Sinhala Subtitle (Player &amp; Download)
+        </h3>
+
         <div>
-            <label for="subtitle_url" class="mb-1 block text-xs font-semibold">Sinhala Subtitle Link (Google Drive, MediaFire etc.)</label>
-            <input type="url" name="subtitle_url" id="subtitle_url" value="{{ old('subtitle_url', $movie->subtitle_url ?? '') }}" class="w-full rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none" placeholder="https://...">
+            <label for="subtitle_file" class="mb-1 block text-xs font-semibold text-emerald-300">
+                Upload .srt or .vtt Subtitle File (Auto-converts .srt &rarr; .vtt &amp; uploads to R2)
+            </label>
+            <input type="file" name="subtitle_file" id="subtitle_file" accept=".srt,.vtt,text/vtt,text/plain" class="w-full rounded-md border border-emerald-500/30 bg-black/30 p-2 text-xs text-slate-300">
+            <p class="mt-1 text-[11px] text-slate-400">මෙතනින් .srt file එකක් upload කළොත්, ඒක auto .vtt බවට convert වෙලා R2 player එකට සම්බන්ධ වේ.</p>
+            @error('subtitle_file') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
+        </div>
+
+        <div>
+            <label for="subtitle_url" class="mb-1 block text-xs font-semibold">Or Paste Subtitle Link (.vtt / .srt / Google Drive)</label>
+            <input type="url" name="subtitle_url" id="subtitle_url" value="{{ old('subtitle_url', $movie->subtitle_url ?? '') }}" class="w-full rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none" placeholder="https://pub-xxxx.r2.dev/subtitles/movie-si.vtt">
             @error('subtitle_url') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
         </div>
     </div>

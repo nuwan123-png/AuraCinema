@@ -23,6 +23,18 @@
         ) ?? $url;
     };
 
+    $isR2VideoUrl = function (?string $rawUrl): bool {
+        $url = trim((string) $rawUrl);
+        if ($url === '') {
+            return false;
+        }
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $path = strtolower((string) parse_url($url, PHP_URL_PATH));
+        $isR2Host = str_ends_with($host, '.r2.dev') || str_ends_with($host, '.r2.cloudflarestorage.com');
+        $isVideoExt = preg_match('/\.(mp4|webm|m3u8)$/i', $path) === 1;
+        return $isR2Host && $isVideoExt;
+    };
+
     $safeFileBase = \Illuminate\Support\Str::slug($movie->title) ?: 'auracinema-movie';
 
     // Official downloads go through the download gate (sign-in + free/premium quota): the page only knows
@@ -41,6 +53,22 @@
     $isTgExpired = $tgAddedAt && $tgAddedAt->copy()->addWeeks(2)->isPast();
     $waRequestText = 'Hi AuraCinema, please re-upload "'.$movie->title.'" movie: ';
     $waRequestUrl = 'https://wa.me/'.preg_replace('/\D/', '', (string) config('auracinema.whatsapp_number')).'?text='.rawurlencode($waRequestText);
+
+    $firstEpisode = $movie->episodes->first();
+    $hasR2Movie = $movie->episodes->isEmpty() && $isR2VideoUrl($movie->stream_url);
+    $firstEpIsR2 = $firstEpisode && $isR2VideoUrl($firstEpisode->url);
+    $hasAnyR2Video = $hasR2Movie || $movie->episodes->contains(fn ($e) => $isR2VideoUrl($e->url));
+
+    $rawEmbedDefault = $movie->embed_url ?: ($firstEpisode && ! $firstEpIsR2 ? (\App\Support\EmbedUrl::normalize($firstEpisode->url) ?: $firstEpisode->url) : null);
+    $defaultEmbedSrc = $toEmbedStreamtapeUrl($rawEmbedDefault);
+
+    $defaultIsR2 = $hasR2Movie || $firstEpIsR2;
+    $defaultR2Src = $hasR2Movie ? trim((string) $movie->stream_url) : ($firstEpIsR2 ? trim((string) $firstEpisode->url) : null);
+    $defaultR2Sub = $hasR2Movie ? trim((string) ($movie->subtitle_url ?? '')) : ($firstEpIsR2 ? trim((string) ($firstEpisode->subtitle_url ?? '')) : '');
+    $defaultR2Title = $hasR2Movie ? $movie->title : ($firstEpIsR2 ? ($movie->title.' - Episode '.$firstEpisode->number) : $movie->title);
+
+    $hasAnyPlayer = $defaultIsR2 || filled($defaultEmbedSrc);
+    $hasBothServers = $hasR2Movie && filled($movie->embed_url);
 @endphp
 
 @section('content')
@@ -52,7 +80,6 @@
     </nav>
 
     @php
-        // Turns the free-text description into: aligned detail rows, an optional cast line and a clean story.
         $descLines = preg_split('/\R/u', (string) $movie->description) ?: [];
         $detailRows = [];
         $castLabel = null;
@@ -213,7 +240,7 @@
                         </button>
                     @endif
 
-                    {{-- Watchlist / Favorites Toggle (Synced with Mobile App) --}}
+                    {{-- Watchlist / Favorites Toggle --}}
                     @if(\Illuminate\Support\Facades\Route::has('user.watchlist.toggle'))
                         @auth
                             @php
@@ -244,7 +271,6 @@
                         @endauth
                     @endif
 
-                    {{-- Report error: opens WhatsApp with a ready message naming this movie --}}
                     @php
                         $waText = 'Hi AuraCinema, I have an error in "'.$movie->title.'" movie: ';
                         $waReport = 'https://wa.me/'.preg_replace('/\D/', '', (string) config('auracinema.whatsapp_number')).'?text='.rawurlencode($waText);
@@ -253,7 +279,6 @@
                         <i class="fa-brands fa-whatsapp text-emerald-400"></i> Report error
                     </a>
 
-                    {{-- Share: WhatsApp share link and a copy-link button; the link always uses the public https address --}}
                     @php
                         $shareUrl = rtrim((string) config('auracinema.site_url'), '/').request()->getPathInfo();
                         $waShare = 'https://wa.me/?text='.rawurlencode('Watch "'.$movie->title.'" on AuraCinema: '.$shareUrl);
@@ -302,7 +327,6 @@
     </div>
 
     @if($movie->gallery_items)
-        {{-- Gallery: pictures slide sideways; click one to see it large. --}}
         <section data-reveal data-spotlight class="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6" id="gallery" data-row data-auto data-auto-always aria-label="{{ $movie->title }} pictures">
             <div class="mb-4 flex items-center justify-between gap-3">
                 <h2 class="border-l-4 border-orange-500 pl-3 text-base font-bold uppercase tracking-wide text-orange-400">Gallery</h2>
@@ -370,22 +394,36 @@
             <div data-reveal-stagger class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 @foreach($movie->episodes as $episode)
                     @php
-                        $epEmbedRaw = \App\Support\EmbedUrl::normalize($episode->url) ?: $episode->url;
-                        $epEmbed = $toEmbedStreamtapeUrl($epEmbedRaw);
+                        $epIsR2 = $isR2VideoUrl($episode->url);
+                        $epEmbedRaw = $epIsR2 ? null : (\App\Support\EmbedUrl::normalize($episode->url) ?: $episode->url);
+                        $epEmbed = $epIsR2 ? null : $toEmbedStreamtapeUrl($epEmbedRaw);
                         $epHasDl = \App\Support\DownloadLinks::episodeUrl($episode) !== null;
                         $epDlUrl = $epHasDl ? route('movies.download', ['movie' => $movie->id, 'key' => 'ep-'.$episode->id]) : null;
                     @endphp
                     <div class="flex flex-col rounded-md bg-white/5 p-2 ring-1 ring-white/10">
-                        {{-- 1. Watch Button --}}
-                        <button type="button"
-                                data-episode-btn
-                                data-episode="{{ $episode->number }}"
-                                data-embed-src="{{ $epEmbed }}"
-                                data-embed-title="{{ $movie->title }} - Episode {{ $episode->number }}"
-                                aria-label="Watch episode {{ $episode->number }}"
-                                class="flex w-full items-center justify-center gap-1.5 rounded bg-black/40 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-orange-500 hover:text-white">
-                            <i class="fa-solid fa-play text-xs text-orange-400"></i> Ep {{ $episode->number }}
-                        </button>
+                        {{-- 1. Watch Button (R2 Direct Ad-Free vs Streamtape Embed) --}}
+                        @if($epIsR2)
+                            <button type="button"
+                                    data-r2-episode-btn
+                                    data-episode="{{ $episode->number }}"
+                                    data-r2-src="{{ trim((string) $episode->url) }}"
+                                    data-r2-sub="{{ trim((string) ($episode->subtitle_url ?? '')) }}"
+                                    data-r2-title="{{ $movie->title }} - Episode {{ $episode->number }}"
+                                    aria-label="Watch episode {{ $episode->number }}"
+                                    class="flex w-full items-center justify-center gap-1.5 rounded bg-black/40 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-emerald-500 hover:text-zinc-950">
+                                <i class="fa-solid fa-play text-xs text-emerald-400"></i> Ep {{ $episode->number }}
+                            </button>
+                        @else
+                            <button type="button"
+                                    data-episode-btn
+                                    data-episode="{{ $episode->number }}"
+                                    data-embed-src="{{ $epEmbed }}"
+                                    data-embed-title="{{ $movie->title }} - Episode {{ $episode->number }}"
+                                    aria-label="Watch episode {{ $episode->number }}"
+                                    class="flex w-full items-center justify-center gap-1.5 rounded bg-black/40 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-orange-500 hover:text-white">
+                                <i class="fa-solid fa-play text-xs text-orange-400"></i> Ep {{ $episode->number }}
+                            </button>
+                        @endif
 
                         {{-- 2. Direct Download Button --}}
                         @if(!empty($epDlUrl))
@@ -422,7 +460,6 @@
     @endif
 
     @if($movie->trailer_embed_url)
-        {{-- YouTube Trailer Pop-up --}}
         <dialog data-yt-trailer-dialog aria-label="{{ $movie->title }} trailer"
                 class="fixed inset-0 m-auto w-[min(94vw,60rem)] overflow-hidden rounded-2xl border border-white/10 bg-black p-0 text-white shadow-2xl shadow-orange-500/10 backdrop:bg-black/80 backdrop:backdrop-blur-sm">
             <div class="flex items-center justify-between gap-3 border-b border-white/10 bg-zinc-950 px-4 py-3">
@@ -475,7 +512,6 @@
             });
         </script>
     @elseif($movie->trailer_url)
-        {{-- Legacy Uploaded MP4 Trailer Pop-up --}}
         <dialog data-trailer-dialog aria-label="{{ $movie->title }} trailer"
                 class="w-[min(94vw,60rem)] overflow-hidden rounded-2xl border border-white/10 bg-black p-0 text-white shadow-2xl shadow-orange-500/10">
             <div class="flex items-center justify-between gap-3 border-b border-white/10 bg-zinc-950 px-4 py-3">
@@ -488,28 +524,17 @@
         </dialog>
     @endif
 
-    @php
-        $firstEpisode = $movie->episodes->first();
-        $rawDefaultSrc = $movie->embed_url ?: ($firstEpisode ? (\App\Support\EmbedUrl::normalize($firstEpisode->url) ?: $firstEpisode->url) : null);
-        $defaultPlayerSrc = $toEmbedStreamtapeUrl($rawDefaultSrc);
-    @endphp
+    @if($hasAnyPlayer)
+        @if($hasAnyR2Video)
+            <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
+        @endif
 
-    @if($defaultPlayerSrc)
         <section data-reveal class="mt-10" id="watch">
             <style>
-                /* Player loading screen: a glowing film-reel ring around a play button, over a blurred copy of the poster. */
                 @keyframes auraRingSpin { to { transform: rotate(360deg); } }
-                @keyframes auraPlayPulse {
-                    0%, 100% { transform: scale(1); }
-                    50% { transform: scale(1.07); }
-                }
                 @keyframes auraProgressSlide {
                     0% { transform: translateX(-100%); }
                     100% { transform: translateX(300%); }
-                }
-                @keyframes auraGlowBreath {
-                    0%, 100% { opacity: 0.55; transform: scale(1); }
-                    50% { opacity: 0.95; transform: scale(1.12); }
                 }
                 .aura-ring { position: relative; width: 5.5rem; height: 5.5rem; border-radius: 9999px; }
                 .aura-ring::before {
@@ -532,8 +557,26 @@
                     box-shadow: 0 0 26px -4px color-mix(in srgb, var(--color-orange-500) 85%, transparent);
                 }
                 .aura-progress-bar { animation: auraProgressSlide 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite; will-change: transform; }
-                /* The loader sits on top of a playing video: keep it cheap to paint (no blur, no live shadows). */
                 #auraPlayerLoader { contain: layout paint; }
+
+                /* Plyr Ad-Free R2 Player + Crisp Sinhala Subtitles Styling */
+                #auraPlayerShell .plyr {
+                    --plyr-color-main: #f97316;
+                    width: 100%;
+                    height: 100%;
+                }
+                #auraPlayerShell .plyr__captions {
+                    font-size: clamp(14px, 2.2vw, 22px) !important;
+                    line-height: 1.5 !important;
+                    padding-bottom: 14px !important;
+                }
+                #auraPlayerShell .plyr__caption {
+                    background: rgba(0, 0, 0, 0.8) !important;
+                    color: #ffffff !important;
+                    padding: 4px 12px !important;
+                    border-radius: 6px !important;
+                    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+                }
 
                 @media (prefers-reduced-motion: reduce) {
                     .aura-ring::before, .aura-progress-bar {
@@ -546,43 +589,78 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-base font-bold" id="watch-title">Watch now</h2>
                     <div class="flex flex-wrap items-center gap-2">
+                        @if($hasBothServers)
+                            <button type="button" id="auraSwitchR2Btn"
+                                    class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/30">
+                                <i class="fa-solid fa-bolt"></i> Server 1 (Ad-Free)
+                            </button>
+                            <button type="button" id="auraSwitchEmbedBtn"
+                                    class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-300 transition hover:bg-white/15">
+                                <i class="fa-solid fa-server"></i> Server 2 (Streamtape)
+                            </button>
+                        @endif
+
                         <button type="button" data-fullscreen-btn
                                 class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/15 hover:text-white"
                                 aria-label="Open the player in fullscreen">
                             <i class="fa-solid fa-expand"></i> Fullscreen
                         </button>
-                        @if(request()->cookie('aura_admin'))
-                            {{-- TEST (admin only): sandboxes the player so it cannot open popups or redirect the page. --}}
-                            <button type="button" id="auraAdShieldBtn" onclick="toggleAuraAdShield()"
-                                    title="Test: blocks popup and redirect ads from the player. If the video will not play, switch it off."
-                                    class="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300 transition hover:brightness-125">
-                                <i class="fa-solid fa-shield-halved"></i> <span id="auraAdShieldText">Ad Shield: OFF</span>
+
+                        @if(! $defaultIsR2)
+                            @if(request()->cookie('aura_admin'))
+                                <button type="button" id="auraAdShieldBtn" onclick="toggleAuraAdShield()"
+                                        title="Test: blocks popup and redirect ads from the player. If the video will not play, switch it off."
+                                        class="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300 transition hover:brightness-125">
+                                    <i class="fa-solid fa-shield-halved"></i> <span id="auraAdShieldText">Ad Shield: OFF</span>
+                                </button>
+                            @endif
+                            <button type="button" data-sub-guide-open
+                                    class="inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-300 transition hover:bg-orange-500 hover:text-white">
+                                <i class="fa-solid fa-closed-captioning"></i> Subtitle දාගන්න හැටි
                             </button>
                         @endif
-                        <button type="button" data-sub-guide-open
-                                class="inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-300 transition hover:bg-orange-500 hover:text-white">
-                            <i class="fa-solid fa-closed-captioning"></i> Subtitle දාගන්න හැටි
-                        </button>
                     </div>
                 </div>
-                <p class="mt-1.5 text-xs font-semibold leading-relaxed text-emerald-400 sm:text-sm">
-                    සිදුවන අපහසුතාවයට කනගාටුයි, ads ටිකක් යනවා close කරලා බලන්න.
-                </p>
+
+                @if($defaultIsR2)
+                    <p id="auraPlayerNoticeText" class="mt-1.5 text-xs font-semibold leading-relaxed text-emerald-400 sm:text-sm">
+                        <i class="fa-solid fa-circle-check mr-1"></i>
+                        Ads නැති High-Speed Player එකයි. {{ $defaultR2Sub !== '' ? 'සිංහල Subtitle ස්වයංක්‍රීයව වැටේ (CC button එකෙන් ON/OFF කළ හැක).' : 'කිසිදු Ad බාධාවකින් තොරව නරඹන්න.' }}
+                    </p>
+                @else
+                    <p id="auraPlayerNoticeText" class="mt-1.5 text-xs font-semibold leading-relaxed text-emerald-400 sm:text-sm">
+                        සිදුවන අපහසුතාවයට කනගාටුයි, ads ටිකක් යනවා close කරලා බලන්න.
+                    </p>
+                @endif
             </div>
 
             {{-- Player Box with Cute Animated Loading Overlay --}}
             <div id="auraPlayerShell" class="relative mx-auto w-full max-w-4xl overflow-hidden rounded-2xl bg-black ring-1 ring-white/10">
                 <div data-embed class="aspect-video w-full bg-black">
-                    <button type="button" data-embed-load data-embed-src="{{ $defaultPlayerSrc }}" data-embed-title="{{ $movie->title }}"
-                            class="grid aspect-video w-full place-items-center bg-black transition hover:bg-white/[0.02]"
-                            aria-label="Load the player for {{ $movie->title }}">
-                        <span class="flex items-center gap-2 rounded-full bg-orange-500 px-7 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/30 transition hover:scale-105">
-                            <i class="fa-solid fa-play"></i> Watch now
-                        </span>
-                    </button>
+                    @if($defaultIsR2)
+                        <button type="button"
+                                data-r2-load
+                                data-r2-src="{{ $defaultR2Src }}"
+                                data-r2-sub="{{ $defaultR2Sub }}"
+                                data-r2-title="{{ $defaultR2Title }}"
+                                class="grid aspect-video w-full place-items-center bg-black transition hover:bg-white/[0.02]"
+                                aria-label="Load the player for {{ $movie->title }}">
+                            <span class="flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-7 py-3 text-sm font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/30 transition hover:scale-105">
+                                <i class="fa-solid fa-play"></i> Watch now (Ad-Free)
+                            </span>
+                        </button>
+                    @else
+                        <button type="button" data-embed-load data-embed-src="{{ $defaultEmbedSrc }}" data-embed-title="{{ $movie->title }}"
+                                class="grid aspect-video w-full place-items-center bg-black transition hover:bg-white/[0.02]"
+                                aria-label="Load the player for {{ $movie->title }}">
+                            <span class="flex items-center gap-2 rounded-full bg-orange-500 px-7 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/30 transition hover:scale-105">
+                                <i class="fa-solid fa-play"></i> Watch now
+                            </span>
+                        </button>
+                    @endif
                 </div>
 
-                {{-- Player loading screen (shown on Watch now and when the player's Play button is clicked) --}}
+                {{-- Player loading screen --}}
                 <div id="auraPlayerLoader"
                      aria-hidden="true"
                      class="on-dark pointer-events-none absolute inset-0 z-20 hidden flex-col items-center justify-center overflow-hidden bg-[#07060f]/95 px-4 text-center transition-opacity duration-300">
@@ -615,7 +693,6 @@
             </div>
         </section>
     @endif
-
 
     @php
         $episodeSubs = $movie->episodes->filter(fn ($e) => filled($e->subtitle_url));
@@ -702,7 +779,7 @@
                     </div>
                 @endif
 
-                {{-- 2. Subtitles Box - Only shows if subtitle link is added --}}
+                {{-- 2. Subtitles Box --}}
                 @if($hasSubtitlesBox)
                     <div data-reveal data-reveal-delay="120" data-spotlight class="rounded-xl border border-white/10 bg-white/5 p-5 shadow-lg">
                         <h3 class="mb-5 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-200">
@@ -711,12 +788,15 @@
 
                         <div data-reveal-stagger class="space-y-3">
                             @if($movie->subtitle_url)
-                                <a href="{{ $movie->subtitle_url }}" download="{{ $safeFileBase }}-sinhala-sub.srt" target="_blank" rel="noopener noreferrer" data-tier="sub" class="dl-row group">
+                                @php
+                                    $isVttSub = str_ends_with(strtolower((string) parse_url($movie->subtitle_url, PHP_URL_PATH)), '.vtt');
+                                @endphp
+                                <a href="{{ $movie->subtitle_url }}" download="{{ $safeFileBase }}-sinhala-sub.{{ $isVttSub ? 'vtt' : 'srt' }}" target="_blank" rel="noopener noreferrer" data-tier="sub" class="dl-row group">
                                     <span class="dl-badge"><i class="fa-regular fa-file-lines text-2xl"></i></span>
                                     <span class="min-w-0 flex-1">
                                         <span class="block truncate text-sm font-extrabold text-white">Sinhala Subtitle</span>
                                         <span class="mt-1 flex flex-wrap items-center gap-1.5">
-                                            <span class="dl-chip">SRT</span>
+                                            <span class="dl-chip">{{ $isVttSub ? 'VTT' : 'SRT' }}</span>
                                             <span class="dl-chip dl-chip-ok">BY AuraCinema</span>
                                         </span>
                                     </span>
@@ -724,7 +804,6 @@
                                 </a>
                             @endif
 
-                            {{-- Per-episode subtitles (series) --}}
                             @if($episodeSubs->isNotEmpty())
                                 <div>
                                     <div class="mb-2 text-[10px] font-semibold uppercase text-slate-500">Episode subtitles</div>
@@ -746,7 +825,7 @@
         </section>
     @endif
 
-    {{-- Download Notice Popup Modal ("Ads close කරලා download කරගන්න") --}}
+    {{-- Download Notice Popup Modal --}}
     <dialog data-dl-modal data-autoclose="5000" aria-label="Download notice"
             class="fixed inset-0 m-auto w-[min(92vw,24rem)] overflow-hidden rounded-3xl border border-white/15 bg-zinc-950 p-0 text-white shadow-2xl shadow-black/80 backdrop:bg-black/80 backdrop:backdrop-blur-sm">
         <div class="relative p-6 text-center">
@@ -835,14 +914,12 @@
                     </div>
                 @endif
 
-                {{-- Top Accent Bar & Close Button --}}
                 <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-sky-400 via-cyan-400 to-orange-500"></div>
                 <button type="button" data-tg-close aria-label="Close"
                         class="absolute right-3.5 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/65 text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-orange-500">
                     <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
 
-                {{-- Bottom Dark Gradient Overlay & Content --}}
                 <div class="absolute inset-0 bg-gradient-to-t from-black via-black/85 to-transparent"></div>
 
                 <div class="absolute inset-x-0 bottom-0 flex flex-col items-center p-6 text-center">
@@ -910,88 +987,78 @@
         </script>
     @endif
 
-    @if($defaultPlayerSrc)
-        {{-- Subtitle Instruction Popup Modal (Zoomed & Clear Step-by-Step Guide) --}}
-        <dialog data-sub-guide-modal aria-label="Sinhala Subtitle Guide"
-                class="fixed inset-0 m-auto max-h-[92vh] w-[min(94vw,42rem)] overflow-y-auto on-dark rounded-3xl border border-white/15 bg-[#101016] p-0 text-white shadow-2xl shadow-black/95 backdrop:bg-black/85 backdrop:backdrop-blur-md">
-            <div class="relative p-5 sm:p-7">
-                {{-- Top Gradient Accent --}}
-                <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400"></div>
+    @if($hasAnyPlayer)
+        @if($hasAnyR2Video)
+            <script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
+        @endif
 
-                {{-- Close Button --}}
-                <button type="button" data-sub-guide-close aria-label="Close"
-                        class="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/10 text-slate-200 ring-1 ring-white/15 transition hover:bg-orange-500 hover:text-white">
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
+        @if(! $defaultIsR2)
+            {{-- Subtitle Instruction Popup Modal (for Streamtape embeds) --}}
+            <dialog data-sub-guide-modal aria-label="Sinhala Subtitle Guide"
+                    class="fixed inset-0 m-auto max-h-[92vh] w-[min(94vw,42rem)] overflow-y-auto on-dark rounded-3xl border border-white/15 bg-[#101016] p-0 text-white shadow-2xl shadow-black/95 backdrop:bg-black/85 backdrop:backdrop-blur-md">
+                <div class="relative p-5 sm:p-7">
+                    <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400"></div>
 
-                {{-- Header Section --}}
-                <div class="flex items-start gap-3.5 pr-10">
-                    <div class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-orange-500/25 to-amber-500/10 text-xl text-orange-400 ring-1 ring-orange-500/40">
-                        <i class="fa-solid fa-closed-captioning"></i>
+                    <button type="button" data-sub-guide-close aria-label="Close"
+                            class="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/10 text-slate-200 ring-1 ring-white/15 transition hover:bg-orange-500 hover:text-white">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+
+                    <div class="flex items-start gap-3.5 pr-10">
+                        <div class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-orange-500/25 to-amber-500/10 text-xl text-orange-400 ring-1 ring-orange-500/40">
+                            <i class="fa-solid fa-closed-captioning"></i>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-widest text-orange-400">
+                                AuraCinema Subtitle Guide
+                            </span>
+                            <h3 class="mt-0.5 text-lg font-extrabold leading-snug text-white sm:text-xl">
+                                සිංහල Subtitle දාගන්නේ කොහොමද?
+                            </h3>
+                            <p class="mt-1 text-xs font-medium leading-relaxed text-slate-300 sm:text-sm">
+                                Video player එකේ පහළ දකුණු කොනේ ඇති <span class="font-bold text-amber-300">Settings (<i class="fa-solid fa-gear text-white"></i>)</span> icon එක ඔබලා <span class="font-bold text-emerald-400">Captions &rarr; Singhalese</span> තෝරන්න.
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <span class="text-[11px] font-bold uppercase tracking-widest text-orange-400">
-                            AuraCinema Subtitle Guide
-                        </span>
-                        <h3 class="mt-0.5 text-lg font-extrabold leading-snug text-white sm:text-xl">
-                            සිංහල Subtitle දාගන්නේ කොහොමද?
-                        </h3>
-                        <p class="mt-1 text-xs font-medium leading-relaxed text-slate-300 sm:text-sm">
-                            Video player එකේ පහළ දකුණු කොනේ ඇති <span class="font-bold text-amber-300">Settings (<i class="fa-solid fa-gear text-white"></i>)</span> icon එක ඔබලා <span class="font-bold text-emerald-400">Captions &rarr; Singhalese</span> තෝරන්න.
-                        </p>
+
+                    <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div class="flex flex-col overflow-hidden rounded-2xl border border-orange-500/30 bg-zinc-900/90 shadow-lg">
+                            <div class="flex items-center gap-2.5 border-b border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+                                <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-500 text-xs font-extrabold text-white shadow">1</span>
+                                <span class="text-xs font-bold text-slate-100 sm:text-sm">
+                                    <span class="text-orange-400">Settings (<i class="fa-solid fa-gear"></i>)</span> icon එක ඔබන්න
+                                </span>
+                            </div>
+                            <div class="relative aspect-[16/10] w-full overflow-hidden bg-black">
+                                <img src="{{ asset('images/sub-step-1.jpg') }}" alt="Step 1: Click Settings gear icon" class="h-full w-full origin-bottom-right scale-[1.75] object-cover">
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col overflow-hidden rounded-2xl border border-emerald-500/30 bg-zinc-900/90 shadow-lg">
+                            <div class="flex items-center gap-2.5 border-b border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+                                <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-500 text-xs font-extrabold text-zinc-950 shadow">2</span>
+                                <span class="text-xs font-bold text-slate-100 sm:text-sm">
+                                    Captions &rarr; <span class="text-emerald-400">Singhalese</span> තෝරන්න
+                                </span>
+                            </div>
+                            <div class="relative aspect-[16/10] w-full overflow-hidden bg-black">
+                                <img src="{{ asset('images/sub-step-2.jpg') }}" alt="Step 2: Select Captions Singhalese" class="h-full w-full origin-bottom-right scale-[1.75] object-cover">
+                            </div>
+                        </div>
                     </div>
+
+                    <div class="mt-4 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-300">
+                        <i class="fa-solid fa-circle-info shrink-0 text-amber-400"></i>
+                        <span>Full-screen කරලා බලද්දීත් මේ විදිහටම <strong>Settings (<i class="fa-solid fa-gear"></i>)</strong> icon එකෙන් සිංහල subtitle දාගන්න පුළුවන්.</span>
+                    </div>
+
+                    <button type="button" data-sub-guide-close
+                            class="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 py-3.5 text-sm font-extrabold tracking-wide text-white shadow-lg shadow-orange-500/25 transition hover:from-orange-400 hover:to-amber-400">
+                        <i class="fa-solid fa-check"></i> හරි, තේරුණා · දැන් බලමු
+                    </button>
                 </div>
-
-                {{-- Zoomed Step Cards --}}
-                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {{-- Step 1 --}}
-                    <div class="flex flex-col overflow-hidden rounded-2xl border border-orange-500/30 bg-zinc-900/90 shadow-lg">
-                        <div class="flex items-center gap-2.5 border-b border-white/10 bg-white/[0.03] px-3.5 py-2.5">
-                            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-500 text-xs font-extrabold text-white shadow">
-                                1
-                            </span>
-                            <span class="text-xs font-bold text-slate-100 sm:text-sm">
-                                <span class="text-orange-400">Settings (<i class="fa-solid fa-gear"></i>)</span> icon එක ඔබන්න
-                            </span>
-                        </div>
-                        <div class="relative aspect-[16/10] w-full overflow-hidden bg-black">
-                            <img src="{{ asset('images/sub-step-1.jpg') }}"
-                                 alt="Step 1: Click Settings gear icon"
-                                 class="h-full w-full origin-bottom-right scale-[1.75] object-cover">
-                        </div>
-                    </div>
-
-                    {{-- Step 2 --}}
-                    <div class="flex flex-col overflow-hidden rounded-2xl border border-emerald-500/30 bg-zinc-900/90 shadow-lg">
-                        <div class="flex items-center gap-2.5 border-b border-white/10 bg-white/[0.03] px-3.5 py-2.5">
-                            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-500 text-xs font-extrabold text-zinc-950 shadow">
-                                2
-                            </span>
-                            <span class="text-xs font-bold text-slate-100 sm:text-sm">
-                                Captions &rarr; <span class="text-emerald-400">Singhalese</span> තෝරන්න
-                            </span>
-                        </div>
-                        <div class="relative aspect-[16/10] w-full overflow-hidden bg-black">
-                            <img src="{{ asset('images/sub-step-2.jpg') }}"
-                                 alt="Step 2: Select Captions Singhalese"
-                                 class="h-full w-full origin-bottom-right scale-[1.75] object-cover">
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Helpful Note --}}
-                <div class="mt-4 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-300">
-                    <i class="fa-solid fa-circle-info shrink-0 text-amber-400"></i>
-                    <span>Full-screen කරලා බලද්දීත් මේ විදිහටම <strong>Settings (<i class="fa-solid fa-gear"></i>)</strong> icon එකෙන් සිංහල subtitle දාගන්න පුළුවන්.</span>
-                </div>
-
-                {{-- Action Button --}}
-                <button type="button" data-sub-guide-close
-                        class="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 py-3.5 text-sm font-extrabold tracking-wide text-white shadow-lg shadow-orange-500/25 transition hover:from-orange-400 hover:to-amber-400">
-                    <i class="fa-solid fa-check"></i> හරි, තේරුණා · දැන් බලමු
-                </button>
-            </div>
-        </dialog>
+            </dialog>
+        @endif
 
         <script>
             document.addEventListener('DOMContentLoaded', async () => {
@@ -1022,6 +1089,8 @@
             let auraHideLoaderFn = null;
             let auraPlayClickTriggered = false;
             let auraCurrentEpisodeId = 0;
+            let auraPlyrInstance = null;
+            let auraActiveSubBlobUrl = null;
 
             function sanitizeStreamtapeEmbedUrl(url) {
                 if (!url) return url;
@@ -1031,68 +1100,107 @@
                 );
             }
 
-            function openAuraInBrave() {
-                const isAndroid = /Android/i.test(navigator.userAgent);
-                const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-                const epQuery = auraCurrentEpisodeId > 0 ? `&ep=${auraCurrentEpisodeId}` : '';
-                const pathWithQuery = `${window.location.pathname}?watch=1${epQuery}`;
-                const targetUrl = `${window.location.origin}${pathWithQuery}`;
+            async function prepareSubtitleTrackUrl(rawSubUrl) {
+                const url = (rawSubUrl || '').trim();
+                if (!url) return null;
 
-                if (isAndroid) {
-                    const hostAndPath = `${window.location.host}${pathWithQuery}`;
-                    const playStoreFallback = encodeURIComponent(
-                        'https://play.google.com/store/apps/details?id=com.brave.browser'
-                    );
-                    window.location.href =
-                        `intent://${hostAndPath}#Intent;scheme=https;package=com.brave.browser;S.browser_fallback_url=${playStoreFallback};end`;
-                    return;
-                }
+                try {
+                    const res = await fetch(url, { mode: 'cors' });
+                    if (!res.ok) return url;
+                    let text = (await res.text()).replace(/^\uFEFF/, '').replace(/\r\n|\r/g, '\n').trim();
+                    if (!text) return null;
 
-                if (isIOS) {
-                    window.location.href = `brave://open-url?url=${encodeURIComponent(targetUrl)}`;
+                    if (!/^WEBVTT/i.test(text)) {
+                        text = 'WEBVTT\n\n' + text.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2') + '\n';
+                    }
+
+                    if (auraActiveSubBlobUrl) {
+                        URL.revokeObjectURL(auraActiveSubBlobUrl);
+                    }
+                    const blob = new Blob([text], { type: 'text/vtt; charset=utf-8' });
+                    auraActiveSubBlobUrl = URL.createObjectURL(blob);
+                    return auraActiveSubBlobUrl;
+                } catch (_) {
+                    return url;
                 }
             }
 
-            async function initBraveAdFreeMode() {
-                const braveBtn = document.getElementById('auraOpenBraveBtn');
-                const braveBadge = document.getElementById('auraBraveActiveBadge');
-                const adNotice = document.getElementById('auraAdNoticeText');
-                const isAndroid = /Android/i.test(navigator.userAgent);
-                const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            async function mountAuraR2Player(container, videoUrl, subUrl, titleText, startAtSeconds = 0) {
+                if (!container || !videoUrl) return;
 
-                let isAlreadyBrave = false;
-                try {
-                    isAlreadyBrave = Boolean(navigator.brave && await navigator.brave.isBrave());
-                } catch (_) {}
+                if (typeof auraShowLoaderFn === 'function') {
+                    auraShowLoaderFn(titleText || '', 3000);
+                }
 
-                if (isAlreadyBrave) {
-                    braveBtn?.classList.add('hidden');
-                    braveBadge?.classList.remove('hidden');
-                    if (adNotice) {
-                        adNotice.textContent = 'Brave Browser Ad-Free Mode සක්‍රියයි. Ads බාධාවකින් තොරව නරඹන්න!';
+                if (auraPlyrInstance) {
+                    try { auraPlyrInstance.destroy(); } catch (_) {}
+                    auraPlyrInstance = null;
+                }
+
+                const watchHeading = document.getElementById('watch-title');
+                if (watchHeading && titleText) {
+                    watchHeading.textContent = titleText;
+                }
+
+                const trackSrc = await prepareSubtitleTrackUrl(subUrl);
+                const posterUrl = @json($movie->image ? $movie->poster_url : '');
+
+                container.innerHTML = '';
+                const video = document.createElement('video');
+                video.id = 'auraR2Video';
+                video.setAttribute('playsinline', '');
+                video.setAttribute('controls', '');
+                video.setAttribute('crossorigin', 'anonymous');
+                if (posterUrl) video.setAttribute('poster', posterUrl);
+                video.className = 'h-full w-full bg-black';
+
+                const source = document.createElement('source');
+                source.src = videoUrl;
+                source.type = 'video/mp4';
+                video.appendChild(source);
+
+                if (trackSrc) {
+                    const track = document.createElement('track');
+                    track.kind = 'captions';
+                    track.label = 'Sinhala';
+                    track.srclang = 'si';
+                    track.src = trackSrc;
+                    track.default = true;
+                    video.appendChild(track);
+                }
+
+                container.appendChild(video);
+
+                if (typeof Plyr !== 'undefined') {
+                    auraPlyrInstance = new Plyr(video, {
+                        captions: { active: true, update: true, language: 'si' },
+                        controls: [
+                            'play-large', 'rewind', 'play', 'fast-forward',
+                            'progress', 'current-time', 'duration', 'mute',
+                            'volume', 'captions', 'settings', 'pip', 'fullscreen'
+                        ],
+                    });
+                }
+
+                const hideNow = () => {
+                    if (typeof auraHideLoaderFn === 'function') auraHideLoaderFn();
+                };
+
+                video.addEventListener('loadedmetadata', () => {
+                    if (startAtSeconds > 0 && Number.isFinite(video.duration) && startAtSeconds < video.duration) {
+                        video.currentTime = startAtSeconds;
                     }
-                } else if (braveBtn && (isAndroid || isIOS)) {
-                    braveBtn.classList.remove('hidden');
-                }
+                    // Force Sinhala text track ON by default
+                    for (let i = 0; i < video.textTracks.length; i++) {
+                        video.textTracks[i].mode = 'showing';
+                    }
+                    hideNow();
+                }, { once: true });
 
-                // Brave walin ?watch=1 ekka open wunama player ekata auto-scroll wela load we
-                const params = new URLSearchParams(window.location.search);
-                if (params.get('watch') === '1') {
-                    const epParam = params.get('ep');
-                    const watchSection = document.getElementById('watch');
-                    watchSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                video.addEventListener('canplay', hideNow, { once: true });
+                video.addEventListener('error', hideNow, { once: true });
 
-                    setTimeout(() => {
-                        if (epParam) {
-                            const epBtn = document.querySelector(`[data-episode-btn][data-episode="${epParam}"]`);
-                            if (epBtn) {
-                                epBtn.click();
-                                return;
-                            }
-                        }
-                        document.querySelector('[data-embed-load]')?.click();
-                    }, 350);
-                }
+                video.play().catch(() => {});
             }
 
             function applyPlayerAdShield(iframe) {
@@ -1185,6 +1293,8 @@
                 let captionInterval = null;
                 const baseTitle = @json($movie->title);
                 let currentTitle = baseTitle;
+                let isPlayingStarted = false;
+                let watchedSeconds = {{ (int) request()->query('t', 0) }};
 
                 auraShowLoaderFn = (titleText, durationMs = 4200) => {
                     if (!playerLoader) return;
@@ -1221,7 +1331,86 @@
                     }, 300);
                 };
 
-                // Player eka athule thiyena Play button eka click kalama (00:00 / 00:00 buffer weddi) animation eka pennima
+                // R2 Click-to-Load Button
+                const r2LoadBtn = document.querySelector('[data-r2-load]');
+                if (r2LoadBtn && embedContainer) {
+                    r2LoadBtn.addEventListener('click', () => {
+                        isPlayingStarted = true;
+                        currentTitle = r2LoadBtn.dataset.r2Title || baseTitle;
+                        mountAuraR2Player(
+                            embedContainer,
+                            r2LoadBtn.dataset.r2Src,
+                            r2LoadBtn.dataset.r2Sub,
+                            currentTitle,
+                            watchedSeconds
+                        );
+                    });
+                }
+
+                // R2 Episode Buttons
+                document.querySelectorAll('[data-r2-episode-btn]').forEach((btn, idx) => {
+                    btn.addEventListener('click', () => {
+                        isPlayingStarted = true;
+                        const epNum = parseInt(btn.dataset.episode || '', 10);
+                        auraCurrentEpisodeId = !Number.isNaN(epNum) ? epNum : (idx + 1);
+                        currentTitle = btn.dataset.r2Title || `${baseTitle} - Episode ${auraCurrentEpisodeId}`;
+                        watchedSeconds = 0;
+
+                        document.getElementById('watch')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        mountAuraR2Player(
+                            embedContainer,
+                            btn.dataset.r2Src,
+                            btn.dataset.r2Sub,
+                            currentTitle,
+                            0
+                        );
+                    });
+                });
+
+                // Optional Server Switcher when BOTH R2 and Streamtape exist on the same movie
+                @if($hasBothServers)
+                const switchR2Btn = document.getElementById('auraSwitchR2Btn');
+                const switchEmbedBtn = document.getElementById('auraSwitchEmbedBtn');
+                const noticeText = document.getElementById('auraPlayerNoticeText');
+
+                switchR2Btn?.addEventListener('click', () => {
+                    isPlayingStarted = true;
+                    currentTitle = baseTitle;
+                    mountAuraR2Player(embedContainer, @json($defaultR2Src), @json($defaultR2Sub), baseTitle, watchedSeconds);
+                    if (noticeText) {
+                        noticeText.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> Ads නැති High-Speed Player එකයි. සිංහල Subtitle ස්වයංක්‍රීයව වැටේ.';
+                    }
+                });
+
+                switchEmbedBtn?.addEventListener('click', () => {
+                    if (auraPlyrInstance) {
+                        try { auraPlyrInstance.destroy(); } catch (_) {}
+                        auraPlyrInstance = null;
+                    }
+                    isPlayingStarted = true;
+                    embedContainer.innerHTML = '';
+                    const iframe = document.createElement('iframe');
+                    iframe.src = @json($defaultEmbedSrc);
+                    iframe.title = baseTitle;
+                    iframe.className = 'h-full w-full border-0';
+                    iframe.allowFullscreen = true;
+                    iframe.allow = 'autoplay; fullscreen; picture-in-picture';
+                    embedContainer.appendChild(iframe);
+                    if (noticeText) {
+                        noticeText.textContent = 'සිදුවන අපහසුතාවයට කනගාටුයි, ads ටිකක් යනවා close කරලා බලන්න.';
+                    }
+                });
+                @endif
+
+                // Fullscreen button support for Plyr R2 video
+                document.querySelector('[data-fullscreen-btn]')?.addEventListener('click', (e) => {
+                    if (auraPlyrInstance && auraPlyrInstance.fullscreen) {
+                        e.stopImmediatePropagation();
+                        auraPlyrInstance.fullscreen.toggle();
+                    }
+                }, true);
+
+                // Streamtape Iframe blur loader + observer (preserved for old Streamtape videos)
                 window.addEventListener('blur', () => {
                     setTimeout(() => {
                         if (!embedContainer || auraPlayClickTriggered) return;
@@ -1235,7 +1424,6 @@
                     }, 50);
                 });
 
-                // 1. [data-embed] athule load wena Streamtape player iframe ekata Ad Shield + Cute Loader bind kirima
                 if (embedContainer) {
                     const attachShield = (iframe) => {
                         applyPlayerAdShield(iframe);
@@ -1260,7 +1448,7 @@
                     embedObserver.observe(embedContainer, { childList: true, subtree: true });
                 }
 
-                // 2. "Subtitle දාගන්න හැටි" button eka ebuwama witharak guide popup eka open kirima
+                // Streamtape Subtitle Guide Modal
                 const subModal = document.querySelector('[data-sub-guide-modal]');
                 const closeBtns = document.querySelectorAll('[data-sub-guide-close]');
                 const manualOpenBtn = document.querySelector('[data-sub-guide-open]');
@@ -1273,7 +1461,6 @@
                             subModal.setAttribute('open', '');
                         }
                     };
-
                     const closeSubGuide = () => {
                         if (typeof subModal.close === 'function') {
                             subModal.close();
@@ -1289,10 +1476,7 @@
                     });
                 }
 
-                // 3. Watch Now, Episodes & Continue Watching Two-Way Sync (Website -> Mobile App)
-                let isPlayingStarted = false;
-                let watchedSeconds = {{ (int) request()->query('t', 0) }};
-
+                // Streamtape Watch Now & Episodes listeners
                 document.querySelector('[data-embed-load]')?.addEventListener('click', (e) => {
                     isPlayingStarted = true;
                     auraPlayClickTriggered = false;
@@ -1304,6 +1488,10 @@
 
                 document.querySelectorAll('[data-episode-btn]').forEach((btn, idx) => {
                     btn.addEventListener('click', () => {
+                        if (auraPlyrInstance) {
+                            try { auraPlyrInstance.destroy(); } catch (_) {}
+                            auraPlyrInstance = null;
+                        }
                         isPlayingStarted = true;
                         auraPlayClickTriggered = false;
                         const epNum = parseInt(btn.dataset.episode || '', 10);
@@ -1316,16 +1504,53 @@
                     });
                 });
 
-                // 4. Brave Ad-Free Button & ?watch=1 Auto-Load Initialize kirima
-                initBraveAdFreeMode();
+                // ?watch=1 auto-load support
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('watch') === '1') {
+                    const epParam = params.get('ep');
+                    document.getElementById('watch')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    setTimeout(() => {
+                        if (epParam) {
+                            const r2Ep = document.querySelector(`[data-r2-episode-btn][data-episode="${epParam}"]`);
+                            if (r2Ep) { r2Ep.click(); return; }
+                            const epBtn = document.querySelector(`[data-episode-btn][data-episode="${epParam}"]`);
+                            if (epBtn) { epBtn.click(); return; }
+                        }
+                        (document.querySelector('[data-r2-load]') || document.querySelector('[data-embed-load]'))?.click();
+                    }, 350);
+                }
 
+                // Continue Watching Two-Way Sync (R2 real timestamp + Streamtape fallback)
                 @if(auth()->check() && \Illuminate\Support\Facades\Route::has('user.history.store'))
                 const historyEndpoint = "{{ route('user.history.store') }}";
                 const csrfToken = "{{ csrf_token() }}";
 
                 setInterval(() => {
+                    const r2Video = document.getElementById('auraR2Video');
                     const activeFrame = embedContainer ? embedContainer.querySelector('iframe[src*="http"]') : null;
-                    if (!document.hidden && (isPlayingStarted || activeFrame)) {
+
+                    if (!document.hidden && r2Video && !r2Video.paused) {
+                        const pos = Math.floor(r2Video.currentTime || 0);
+                        const dur = Number.isFinite(r2Video.duration) ? Math.floor(r2Video.duration) : 0;
+                        watchedSeconds = pos;
+                        fetch(historyEndpoint, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            },
+                            body: JSON.stringify({
+                                movie_id: {{ (int) $movie->id }},
+                                episode_id: auraCurrentEpisodeId,
+                                title: currentTitle,
+                                poster_url: @json($movie->poster_url ?? ''),
+                                type: @json($movie->type ?? 'movie'),
+                                position_seconds: pos,
+                                duration_seconds: dur
+                            })
+                        }).catch(() => {});
+                    } else if (!document.hidden && (isPlayingStarted || activeFrame) && !r2Video) {
                         watchedSeconds += 15;
                         fetch(historyEndpoint, {
                             method: 'POST',

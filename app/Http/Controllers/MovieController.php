@@ -5,14 +5,15 @@ namespace App\Http\Controllers;
 use App\Jobs\OptimizeTrailer;
 use App\Models\Episode;
 use App\Models\Movie;
-use App\Support\DownloadLinks;
 use App\Services\MediaOptimizer;
+use App\Support\DownloadLinks;
 use App\Support\EmbedUrl;
 use App\Support\MediaStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -188,6 +189,11 @@ class MovieController extends Controller
                 $data['trailer_url'] = $this->storeTrailer($request, $validated);
                 $created[] = $data['trailer_url'];
             }
+            if ($request->hasFile('subtitle_file')) {
+                [$subPath, $subUrl] = $this->storeSubtitleFile($request, $validated);
+                $data['subtitle_url'] = $subUrl;
+                $created[] = $subPath;
+            }
             $data['gallery'] = $this->buildGallery($request, $validated, null, $created, $orphans) ?: null;
             $data['cast_members'] = $this->buildCast($request, $validated, null, $created, $orphans) ?: null;
 
@@ -213,6 +219,42 @@ class MovieController extends Controller
         $ext = strtolower($request->file('trailer')->getClientOriginalExtension());
         $ext = in_array($ext, ['mp4', 'webm', 'mov', 'mkv'], true) ? $ext : 'mp4';
         return $request->file('trailer')->storeAs('trailers', MediaStore::baseName($validated['title'], $validated['year'] ?? null).'.'.$ext, 'public');
+    }
+
+    /**
+     * Converts uploaded .srt (or .vtt) subtitle into UTF-8 WebVTT (.vtt) and uploads to R2 / public storage.
+     *
+     * @return array{0: string, 1: string} [storagePath, publicUrl]
+     */
+    private function storeSubtitleFile(Request $request, array $validated): array
+    {
+        $file = $request->file('subtitle_file');
+        $raw = (string) file_get_contents($file->getRealPath());
+
+        // Strip UTF-8 BOM and normalize line breaks
+        $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw) ?? $raw;
+        $raw = str_replace(["\r\n", "\r"], "\n", trim($raw));
+
+        // Convert .srt timestamps (00:01:23,456) to WebVTT (00:01:23.456)
+        if (! str_starts_with(strtoupper($raw), 'WEBVTT')) {
+            $raw = preg_replace('/(\d{1,2}:\d{2}:\d{2}),(\d{3})/', '$1.$2', $raw) ?? $raw;
+            $raw = "WEBVTT\n\n".$raw."\n";
+        } else {
+            $raw .= "\n";
+        }
+
+        $base = MediaStore::baseName($validated['title'], $validated['year'] ?? null);
+        $path = 'subtitles/'.$base.'-si.vtt';
+
+        if (filled(config('filesystems.disks.r2.bucket'))) {
+            Storage::disk('r2')->put($path, $raw, [
+                'ContentType' => 'text/vtt; charset=utf-8',
+            ]);
+        } else {
+            Storage::disk('public')->put($path, $raw);
+        }
+
+        return [$path, MediaStore::url($path)];
     }
 
     public function incomplete()
@@ -282,8 +324,6 @@ class MovieController extends Controller
             'trailer_url' => $movie->trailer_url,
             'trailer_embed_url' => $movie->trailer_embed_url,
             'subtitle_url' => $movie->subtitle_url,
-            // Raw download links are NOT sent: the app asks POST /api/v1/movies/{id}/download (signed-in, quota-checked).
-            // LEGACY_DOWNLOAD_URLS=true brings the old fields back for app versions that do not know the gate yet.
             'downloads' => $legacy ? [
                 '480p' => $movie->download_480p,
                 '720p' => $movie->download_720p,
@@ -416,6 +456,11 @@ class MovieController extends Controller
                 $data['trailer_url'] = $newTrailer;
                 $created[] = $newTrailer;
             }
+            if ($request->hasFile('subtitle_file')) {
+                [$subPath, $subUrl] = $this->storeSubtitleFile($request, $validated);
+                $data['subtitle_url'] = $subUrl;
+                $created[] = $subPath;
+            }
             $data['gallery'] = $this->buildGallery($request, $validated, $movie, $created, $orphans) ?: null;
             $data['cast_members'] = $this->buildCast($request, $validated, $movie, $created, $orphans) ?: null;
 
@@ -513,7 +558,7 @@ class MovieController extends Controller
             ? collect($request->input('episodes', []))
                 ->filter(fn ($row) => is_array($row) && filled($row['url'] ?? null))
                 ->map(function ($row) {
-                    if (!empty($row['download_url'])) {
+                    if (! empty($row['download_url'])) {
                         $row['download_url'] = str_replace('/e/', '/v/', $row['download_url']);
                     }
                     return $row;
@@ -565,7 +610,7 @@ class MovieController extends Controller
     {
         $data = Arr::only($validated, [
             'title', 'description', 'stream_url', 'embed_url', 'trailer_embed_url', 'genre', 'year', 'language',
-            'download_480p', 'download_720p', 'download_1080p', 'telegram_url', 'subtitle_url'
+            'download_480p', 'download_720p', 'download_1080p', 'telegram_url', 'subtitle_url',
         ]);
 
         $newTgUrl = trim((string) ($validated['telegram_url'] ?? ''));
@@ -632,6 +677,12 @@ class MovieController extends Controller
             'embed_url' => ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, \Closure $fail) {
                 if (EmbedUrl::normalize($value) === null) {
                     $fail('Watch now must be a YouTube, Vimeo, Bunny Stream or Cloudflare Stream player link (https).');
+                }
+            }],
+            'subtitle_file' => ['nullable', 'file', 'max:2048', function (string $attribute, mixed $value, \Closure $fail) {
+                $ext = strtolower((string) $value->getClientOriginalExtension());
+                if (! in_array($ext, ['srt', 'vtt'], true)) {
+                    $fail('Subtitle file must be a .srt or .vtt file.');
                 }
             }],
             'type' => ['nullable', Rule::in(array_keys(config('auracinema.types')))],
