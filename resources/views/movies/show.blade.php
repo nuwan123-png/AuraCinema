@@ -525,9 +525,6 @@
     @endif
 
     @if($hasAnyPlayer)
-        @if($hasAnyR2Video)
-            <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
-        @endif
 
         <section data-reveal class="mt-10" id="watch">
             <style>
@@ -559,12 +556,15 @@
                 .aura-progress-bar { animation: auraProgressSlide 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite; will-change: transform; }
                 #auraPlayerLoader { contain: layout paint; }
 
-                /* Plyr Ad-Free R2 Player + Crisp Sinhala Subtitles Styling */
-                #auraPlayerShell .plyr {
-                    --plyr-color-main: #f97316;
-                    width: 100%;
-                    height: 100%;
+                /* Native Ad-Free R2 Player + Crisp Sinhala Subtitles */
+                #auraR2Video::cue {
+                    background: rgba(0, 0, 0, 0.82);
+                    color: #ffffff;
+                    font-size: clamp(15px, 2.2vw, 22px);
+                    line-height: 1.45;
+                    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
                 }
+
                 #auraPlayerShell .plyr__captions {
                     font-size: clamp(14px, 2.2vw, 22px) !important;
                     line-height: 1.5 !important;
@@ -988,9 +988,7 @@
     @endif
 
     @if($hasAnyPlayer)
-        @if($hasAnyR2Video)
-            <script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
-        @endif
+    
 
         @if(! $defaultIsR2)
             {{-- Subtitle Instruction Popup Modal (for Streamtape embeds) --}}
@@ -1404,11 +1402,18 @@
 
                 // Fullscreen button support for Plyr R2 video
                 document.querySelector('[data-fullscreen-btn]')?.addEventListener('click', (e) => {
-                    if (auraPlyrInstance && auraPlyrInstance.fullscreen) {
-                        e.stopImmediatePropagation();
-                        auraPlyrInstance.fullscreen.toggle();
+                const r2Video = document.getElementById('auraR2Video');
+                if (r2Video) {
+                    e.stopImmediatePropagation();
+                    if (document.fullscreenElement) {
+                        document.exitFullscreen?.();
+                    } else if (r2Video.requestFullscreen) {
+                        r2Video.requestFullscreen();
+                    } else if (r2Video.webkitEnterFullscreen) {
+                        r2Video.webkitEnterFullscreen();
                     }
-                }, true);
+                }
+            }, true);
 
                 // Streamtape Iframe blur loader + observer (preserved for old Streamtape videos)
                 window.addEventListener('blur', () => {
