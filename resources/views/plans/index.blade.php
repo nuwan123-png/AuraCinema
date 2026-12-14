@@ -15,17 +15,12 @@
         <h1 class="mb-1 text-center text-2xl font-extrabold">Choose your plan</h1>
         <p class="mb-8 text-center text-sm text-slate-400">Watching is always free. Downloads are where the plans differ.</p>
 
-        @if(request('payment') === 'success')
-            <div class="mb-6 flex items-center justify-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-center text-sm text-emerald-300" role="status">
-                <i class="fa-solid fa-circle-check text-base"></i>
-                <span>ගෙවීම සාර්ථකයි! තත්පර කිහිපයකින් ඔයාගේ <b>Premium</b> account එක auto-activate වේවි (පිටුව refresh කර බලන්න).</span>
-            </div>
-        @elseif(request('payment') === 'cancelled')
-            <div class="mb-6 flex items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-center text-sm text-amber-300" role="status">
-                <i class="fa-solid fa-circle-info text-base"></i>
-                <span>ගෙවීම අවලංගු කරන ලදී. ඔයාට ඕනෑම වෙලාවක නැවත උත්සාහ කරන්න පුළුවන්.</span>
-            </div>
-        @endif
+        @if(request('payment') === 'submitted')
+    <div class="mb-6 flex items-center justify-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-center text-sm text-emerald-300" role="status">
+        <i class="fa-solid fa-circle-check text-base"></i>
+        <span>ඔයාගේ payment receipt එක සාර්ථකව යොමු කළා! Admin පරීක්ෂා කළ වහාම ඔයාගේ <b>Premium</b> account එක activate වේවි.</span>
+    </div>
+    @endif
 
         @if($user && $summary)
             <div class="mb-6 rounded-xl border border-white/10 bg-white/5 p-4 text-center text-sm">

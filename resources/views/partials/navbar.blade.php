@@ -140,6 +140,36 @@
         background: #1D4ED8;
     }
 
+    /* Admin Pending Payments Alert Pill */
+    .aura-admin-payments-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(251, 191, 36, 0.45);
+        color: #FCD34D;
+        padding: 6px 12px;
+        border-radius: 999px;
+        text-decoration: none;
+        font-size: 12.5px;
+        font-weight: 700;
+        transition: 0.2s;
+        white-space: nowrap;
+    }
+    .aura-admin-payments-pill:hover {
+        background: rgba(245, 158, 11, 0.25);
+        color: #fff;
+    }
+    .aura-admin-badge {
+        background: #F43F5E;
+        color: #fff;
+        border-radius: 999px;
+        padding: 1px 7px;
+        font-size: 11px;
+        font-weight: 800;
+        line-height: 1.4;
+    }
+
     /* Logged-in Profile Dropdown */
     .aura-profile-wrap {
         position: relative;
@@ -277,6 +307,13 @@
     }
 </style>
 
+@php
+    $pendingPaymentsCount = \Illuminate\Support\Facades\Schema::hasTable('payments')
+        ? \App\Models\Payment::where('status', 'pending')->count()
+        : 0;
+    $showAdminPayments = $pendingPaymentsCount > 0 || filled(request()->getUser());
+@endphp
+
 <header class="aura-navbar">
     <div class="aura-nav-container">
         <!-- Brand Logo -->
@@ -291,6 +328,7 @@
             <a href="{{ url('/?type=movie') }}" class="aura-nav-link {{ request('type') === 'movie' ? 'active' : '' }}">Movies</a>
             <a href="{{ url('/?type=series') }}" class="aura-nav-link {{ request('type') === 'series' ? 'active' : '' }}">Series</a>
             <a href="{{ url('/?type=anime') }}" class="aura-nav-link {{ request('type') === 'anime' ? 'active' : '' }}">Anime</a>
+            <a href="{{ route('plans') }}" class="aura-nav-link {{ request()->routeIs('plans') ? 'active' : '' }}">Premium</a>
         </nav>
 
         <!-- Right Side: Search + Account / Profile -->
@@ -304,6 +342,15 @@
                     </svg>
                 </button>
             </form>
+
+            @if($showAdminPayments)
+                <a href="{{ route('admin.payments') }}" class="aura-admin-payments-pill">
+                    <span>Payments</span>
+                    @if($pendingPaymentsCount > 0)
+                        <span class="aura-admin-badge">{{ $pendingPaymentsCount }}</span>
+                    @endif
+                </a>
+            @endif
 
             @auth
                 <!-- Logged-in User Profile Button & Dropdown -->
@@ -333,6 +380,12 @@
                                 <circle cx="12" cy="7" r="4"></circle>
                             </svg>
                             My Profile & History
+                        </a>
+                        <a href="{{ route('plans') }}" class="aura-dropdown-item">
+                            <svg width="16" height="16" fill="none" stroke="#FBBF24" stroke-width="2" viewBox="0 0 24 24">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                            Premium Plans
                         </a>
                         <a href="{{ route('user.profile.edit') }}" class="aura-dropdown-item">
                             <svg width="16" height="16" fill="none" stroke="#38BDF8" stroke-width="2" viewBox="0 0 24 24">
@@ -386,6 +439,13 @@
             <a href="{{ url('/?type=movie') }}" class="aura-nav-link">Movies</a>
             <a href="{{ url('/?type=series') }}" class="aura-nav-link">Series</a>
             <a href="{{ url('/?type=anime') }}" class="aura-nav-link">Anime</a>
+            <a href="{{ route('plans') }}" class="aura-nav-link" style="color: #FCD34D;">Premium Plans</a>
+
+            @if($showAdminPayments)
+                <a href="{{ route('admin.payments') }}" class="aura-nav-link" style="color: #FCA5A5;">
+                    Admin Payments @if($pendingPaymentsCount > 0) ({{ $pendingPaymentsCount }} Pending) @endif
+                </a>
+            @endif
 
             @auth
                 <a href="{{ route('user.profile') }}" class="aura-nav-link" style="color: #38BDF8;">

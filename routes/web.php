@@ -35,17 +35,24 @@ Route::middleware(['throttle:60,1', 'admin'])->group(function () {
     Route::post('/admin/users/{user}/premium', [\App\Http\Controllers\Admin\UserAdminController::class, 'grant'])->name('admin.users.grant');
     Route::delete('/admin/users/{user}/premium', [\App\Http\Controllers\Admin\UserAdminController::class, 'revoke'])->name('admin.users.revoke');
     Route::post('/admin/users/{user}/unlock', [\App\Http\Controllers\Admin\UserAdminController::class, 'unlock'])->name('admin.users.unlock');
+
+    // Subscription Payments: Admin can approve / reject pending payments.
+    Route::get('/admin/payments', [SubscriptionPaymentController::class, 'adminIndex'])->name('admin.payments');
+    Route::get('/admin/payments/{payment}/receipt', [SubscriptionPaymentController::class, 'receiptImage'])->name('admin.payments.receipt');
+    Route::post('/admin/payments/{payment}/approve', [SubscriptionPaymentController::class, 'approve'])->name('admin.payments.approve');
+    Route::post('/admin/payments/{payment}/reject', [SubscriptionPaymentController::class, 'reject'])->name('admin.payments.reject');
 });
 
-// Free vs Premium (public), Subscription Checkout & Payment Webhook
+// Free vs Premium (public), Subscription Checkout & Receipt Upload
 Route::get('/plans', [\App\Http\Controllers\PlanController::class, 'index'])->name('plans');
-Route::post('/plans/{plan:slug}/checkout', [SubscriptionPaymentController::class, 'checkout'])
+Route::match(['get', 'post'], '/plans/{plan:slug}/checkout', [SubscriptionPaymentController::class, 'checkout'])
     ->middleware('auth')
     ->name('plans.checkout');
-Route::post('/payments/payhere/notify', [SubscriptionPaymentController::class, 'notify'])
-    ->name('payments.payhere.notify');
+Route::post('/plans/{plan:slug}/submit-receipt', [SubscriptionPaymentController::class, 'submitReceipt'])
+    ->middleware('auth')
+    ->name('plans.submit-receipt');
 
-// Legal & Policy Pages (Required for PayHere / Bank Review)
+// Legal & Policy Pages
 Route::view('/terms', 'legal.policies')->name('legal.terms');
 Route::view('/privacy', 'legal.policies')->name('legal.privacy');
 Route::view('/refund-policy', 'legal.policies')->name('legal.refund');

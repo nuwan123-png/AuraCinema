@@ -35,10 +35,17 @@ return [
         ],
     ],
 
-    'payhere' => [
-    'merchant_id' => env('PAYHERE_MERCHANT_ID'),
-    'merchant_secret' => env('PAYHERE_MERCHANT_SECRET'),
-    'sandbox' => env('PAYHERE_SANDBOX', true),
-],
+    'bank_transfer' => [
+        'bank_name' => env('BANK_NAME', 'Commercial Bank / BOC'),
+        'account_name' => env('BANK_ACCOUNT_NAME', 'N. A. Kumara'),
+        'account_number' => env('BANK_ACCOUNT_NUMBER', '0000000000'),
+        'branch' => env('BANK_BRANCH', 'Dankotuwa'),
+        'qr_image_url' => env('BANK_QR_IMAGE_URL', ''), // optional: LankaQR image link
+    ],
+
+    'telegram_alert' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN', ''),
+        'chat_id' => env('TELEGRAM_ADMIN_CHAT_ID', ''),
+    ],
 
 ];
