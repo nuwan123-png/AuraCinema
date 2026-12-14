@@ -54,7 +54,9 @@ class AdminBasicAuth
 
         // UI hint only (shows Edit / Add buttons in this browser). The routes stay protected by the check above.
         Cookie::queue('aura_admin', '1', 60 * 24 * 30);
+        
 
+        session(['is_admin' => true]);
         return $next($request);
     }
 }

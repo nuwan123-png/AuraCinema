@@ -129,4 +129,40 @@
             </div>
         </section>
     </div>
+
+    <script>
+        (function () {
+            let currentPending = {{ $pendingPayments->count() }};
+
+            function playAlertSound() {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.25);
+                } catch (e) {}
+            }
+
+            setInterval(async () => {
+                try {
+                    const res = await fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    const html = await res.text();
+                    const match = html.match(/Pending Approvals \((\d+)\)/);
+                    if (match) {
+                        const latestCount = parseInt(match[1], 10);
+                        if (latestCount > currentPending) {
+                            playAlertSound();
+                            window.location.reload();
+                        }
+                    }
+                } catch (e) {}
+            }, 20000); // තත්පර 20කට සැරයක් අලුත් payments check කරනවා
+        })();
+    </script>
 @endsection

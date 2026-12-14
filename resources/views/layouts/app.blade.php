@@ -166,6 +166,17 @@
 
 <body class="min-h-screen font-sans text-slate-100 antialiased selection:bg-orange-500 selection:text-white">
 
+
+    @php
+        $isAdmin = filled(request()->getUser())
+            || session('is_admin')
+            || request()->is('admin/*', 'movies/create', 'movies/*/edit', 'requests');
+
+        $pendingPaymentsCount = ($isAdmin && \Illuminate\Support\Facades\Schema::hasTable('payments'))
+            ? \App\Models\Payment::where('status', 'pending')->count()
+            : 0;
+    @endphp
+
     @php
         $navType = request('type');
         $keepTypeLang = array_filter(['type' => request('type'), 'language' => request('language')]);
@@ -234,6 +245,21 @@
             <a href="{{ route('plans') }}" title="Premium" class="{{ $sbItem(request()->routeIs('plans')) }}">
                 <i class="fa-solid fa-crown w-5 text-center text-amber-300"></i><span data-sb-label>Premium</span>
             </a>
+
+            @if($isAdmin)
+    <a href="{{ route('admin.payments') }}"
+       class="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold transition {{ request()->routeIs('admin.payments') ? 'bg-purple-600/25 text-white border border-purple-400/30' : 'text-amber-300 hover:bg-white/10' }}">
+        <span class="flex items-center gap-3">
+            <i class="fa-solid fa-receipt w-4 text-center text-amber-400"></i>
+            <span>Payments</span>
+        </span>
+        @if($pendingPaymentsCount > 0)
+            <span class="animate-pulse rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-extrabold text-white">
+                {{ $pendingPaymentsCount }}
+            </span>
+        @endif
+    </a>
+@endif
 
             {{-- Genre --}}
             <details data-menu class="sb-menu">
@@ -353,7 +379,24 @@
         @endif
 
         @yield('content')
+
+        @if($isAdmin && $pendingPaymentsCount > 0 && !request()->routeIs('admin.payments'))
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-sm text-amber-200 shadow-lg">
+        <div class="flex items-center gap-2.5">
+            <span class="flex h-7 w-7 animate-bounce items-center justify-center rounded-full bg-rose-500 text-xs font-extrabold text-white">
+                {{ $pendingPaymentsCount }}
+            </span>
+            <span>
+                අලුත් <b>Premium Payment Request {{ $pendingPaymentsCount }}ක්</b> approve කිරීමට ඇත!
+            </span>
+        </div>
+        <a href="{{ route('admin.payments') }}" class="rounded-full bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300">
+            View &amp; Approve &rarr;
+        </a>
+    </div>
+@endif
     </main>
+
 
     <footer class="mt-10 border-t border-white/10 py-10 text-center text-xs text-slate-500">
         <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm font-extrabold text-white">
