@@ -188,6 +188,22 @@
         $authIsPremium = $authUser
             ? ($authExpiryCarbon ? $authExpiryCarbon->isFuture() : (bool) ($authUser->is_premium ?? false))
             : false;
+
+        $latestPaidPayment = ($authIsPremium && \Illuminate\Support\Facades\Schema::hasTable('payments'))
+            ? \App\Models\Payment::with('plan')
+                ->where('user_id', $authUser->id)
+                ->where('status', 'paid')
+                ->latest('paid_at')
+                ->first()
+            : null;
+
+        $showCongratsBanner = (bool) ($latestPaidPayment && (($latestPaidPayment->meta['show_congrats'] ?? false) === true));
+
+        if ($showCongratsBanner) {
+            $updatedMeta = is_array($latestPaidPayment->meta) ? $latestPaidPayment->meta : [];
+            $updatedMeta['show_congrats'] = false;
+            $latestPaidPayment->update(['meta' => $updatedMeta]);
+        }
     @endphp
 
     {{-- Phone top bar: opens the sidebar as a slide-out drawer. Hidden on tablets and desktops. --}}
@@ -401,51 +417,33 @@
         @endif
 
         {{-- User Top Congratulations Banner right after Admin approves Premium --}}
-        @if($authIsPremium && \Illuminate\Support\Facades\Schema::hasTable('payments'))
-            @php
-                $latestPaidPayment = \App\Models\Payment::with('plan')
-                    ->where('user_id', $authUser->id)
-                    ->where('status', 'paid')
-                    ->latest('paid_at')
-                    ->first();
-
-                $showCongratsBanner = $latestPaidPayment && (($latestPaidPayment->meta['show_congrats'] ?? false) === true);
-
-                if ($showCongratsBanner) {
-                    $updatedMeta = $latestPaidPayment->meta;
-                    $updatedMeta['show_congrats'] = false;
-                    $latestPaidPayment->update(['meta' => $updatedMeta]);
-                }
-            @endphp
-
-            @if($showCongratsBanner)
-                <div id="premiumCongratsBanner" class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-purple-600/20 to-amber-500/20 p-4 text-sm text-white shadow-xl">
-                    <div class="flex items-center gap-3">
-                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-400 text-xl text-slate-950 shadow-md">
-                            <i class="fa-solid fa-crown"></i>
-                        </div>
-                        <div>
-                            <div class="text-base font-extrabold text-amber-300">
-                                🎉 Congratulations, {{ $authUser->name }}! ඔබ දැන් Premium සාමාජිකයෙකි!
-                            </div>
-                            <p class="text-xs text-slate-200">
-                                ඔබගේ <b>{{ $latestPaidPayment->plan?->name ?? 'Premium' }}</b> පැකේජය සක්‍රීයයි
-                                @if($authExpiryCarbon)
-                                    (Valid until <b>{{ $authExpiryCarbon->format('d M Y') }}</b>).
-                                @endif
-                            </p>
-                        </div>
+        @if($showCongratsBanner)
+            <div id="premiumCongratsBanner" class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-purple-600/20 to-amber-500/20 p-4 text-sm text-white shadow-xl">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-400 text-xl text-slate-950 shadow-md">
+                        <i class="fa-solid fa-crown"></i>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <a href="{{ route('user.profile') }}" class="rounded-full bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300">
-                            View Profile
-                        </a>
-                        <button type="button" onclick="document.getElementById('premiumCongratsBanner').remove()" class="rounded-lg px-2 py-1 text-xs text-slate-300 hover:bg-white/10">
-                            ✕
-                        </button>
+                    <div>
+                        <div class="text-base font-extrabold text-amber-300">
+                            🎉 Congratulations, {{ $authUser->name }}! ඔබ දැන් Premium සාමාජිකයෙකි!
+                        </div>
+                        <p class="text-xs text-slate-200">
+                            ඔබගේ <b>{{ $latestPaidPayment->plan?->name ?? 'Premium' }}</b> පැකේජය සක්‍රීයයි
+                            @if($authExpiryCarbon)
+                                (Valid until <b>{{ $authExpiryCarbon->format('d M Y') }}</b>).
+                            @endif
+                        </p>
                     </div>
                 </div>
-            @endif
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('user.profile') }}" class="rounded-full bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300">
+                        View Profile
+                    </a>
+                    <button type="button" onclick="document.getElementById('premiumCongratsBanner').remove()" class="rounded-lg px-2 py-1 text-xs text-slate-300 hover:bg-white/10">
+                        ✕
+                    </button>
+                </div>
+            </div>
         @endif
 
         @if(session('success'))

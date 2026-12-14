@@ -380,7 +380,7 @@
 
             <a href="{{ route('plans') }}" class="plan-card {{ $profileIsPremium ? 'is-premium' : '' }}">
                 <span>
-                    <b>{{ $profileIsPremium ? $activePlanLabel . ' (' . ($isYearlyPackage ? 'Yearly' : 'Monthly') . ')' : 'Free plan' }}</b>
+                    <b>{{ $profileIsPremium ? 'Premium plan · ' . $activePlanLabel . ' (' . ($isYearlyPackage ? 'Yearly' : 'Monthly') . ')' : 'Free plan' }}</b>
                     <small>
                         @if($profileIsPremium)
                             Unlimited downloads @if($profileExpiryCarbon) &middot; until {{ $profileExpiryCarbon->format('d M Y') }}@endif
@@ -389,7 +389,7 @@
                         @endif
                     </small>
                 </span>
-                <em>{{ $profileIsPremium ? 'Manage Plan' : 'Go Premium' }} &rarr;</em>
+                <em>{{ $profileIsPremium ? 'Manage' : 'Go Premium' }} &rarr;</em>
             </a>
         </div>
 
