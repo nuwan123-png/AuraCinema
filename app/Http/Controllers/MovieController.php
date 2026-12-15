@@ -294,6 +294,36 @@ class MovieController extends Controller
         );
     }
 
+    public function apiAdFree(Request $request)
+    {
+        $movies = Movie::query()
+            ->withCount('episodes')
+            ->when(! $this->isAdmin($request), fn ($q) => $q->where('is_hidden', false))
+            ->where('is_ad_free', true)
+            ->latest('id')
+            ->limit(30)
+            ->get();
+
+        return response()->json([
+            'data' => $movies->map(fn (Movie $m) => [
+                'id' => $m->id,
+                'title' => $m->title,
+                'image' => $m->image,
+                'year' => $m->year,
+                'type' => $m->type,
+                'genre' => $m->genre,
+                'language' => $m->language,
+                'tags' => $m->tags,
+                'watch_with_sub' => (bool) $m->watch_with_sub,
+                'is_ad_free' => true,
+                'is_completed' => (bool) $m->is_completed,
+                'episodes_count' => (int) ($m->episodes_count ?? 0),
+                'trailer_embed_url' => $m->trailer_embed_url,
+                'trailer_url' => $m->trailer_url,
+            ])->values(),
+        ]);
+    }
+
     public function apiShow(Request $request, Movie $movie)
     {
         if ($movie->is_hidden && ! $this->isAdmin($request)) {
@@ -318,6 +348,7 @@ class MovieController extends Controller
             'genre' => $movie->genre,
             'language' => $movie->language,
             'watch_with_sub' => (bool) $movie->watch_with_sub,
+            'is_ad_free' => (bool) $movie->is_ad_free,
             'is_completed' => (bool) $movie->is_completed,
             'is_hidden' => (bool) $movie->is_hidden,
             'stream_url' => $movie->stream_url,
@@ -364,38 +395,8 @@ class MovieController extends Controller
         return response()->json([
             'data' => $query->limit(100)->get([
                 'id', 'title', 'type', 'genre', 'year', 'language',
-                'tags', 'watch_with_sub', 'is_hidden', 'image', 'is_ad_free',
+                'tags', 'watch_with_sub', 'is_ad_free', 'is_hidden', 'image',
             ]),
-        ]);
-    }
-
-    public function apiAdFree(Request $request)
-    {
-        $movies = Movie::query()
-            ->withCount('episodes')
-            ->when(! $this->isAdmin($request), fn ($q) => $q->where('is_hidden', false))
-            ->where('is_ad_free', true)
-            ->latest('id')
-            ->limit(30)
-            ->get();
-
-        return response()->json([
-            'data' => $movies->map(fn (Movie $m) => [
-                'id' => $m->id,
-                'title' => $m->title,
-                'image' => $m->image,
-                'year' => $m->year,
-                'type' => $m->type,
-                'genre' => $m->genre,
-                'language' => $m->language,
-                'tags' => $m->tags,
-                'watch_with_sub' => (bool) $m->watch_with_sub,
-                'is_ad_free' => true,
-                'is_completed' => (bool) $m->is_completed,
-                'episodes_count' => (int) ($m->episodes_count ?? 0),
-                'trailer_embed_url' => $m->trailer_embed_url,
-                'trailer_url' => $m->trailer_url,
-            ])->values(),
         ]);
     }
 
@@ -409,6 +410,7 @@ class MovieController extends Controller
             'description' => $movie->description,
             'trailer_embed_url' => $movie->trailer_embed_url,
             'watch_with_sub' => (bool) $movie->watch_with_sub,
+            'is_ad_free' => (bool) $movie->is_ad_free,
             'is_hidden' => (bool) $movie->is_hidden,
             'stream_url' => $movie->stream_url,
             'embed_url' => $movie->embed_url,
@@ -418,7 +420,6 @@ class MovieController extends Controller
             'telegram_url' => $movie->telegram_url,
             'subtitle_url' => $movie->subtitle_url,
             'image' => $movie->image,
-            'is_ad_free' => (bool) $movie->is_ad_free,
         ]);
     }
 
@@ -431,6 +432,7 @@ class MovieController extends Controller
             'description' => ['nullable', 'string', 'max:5000'],
             'trailer_embed_url' => ['nullable', 'string', 'max:500'],
             'watch_with_sub' => ['nullable', 'boolean'],
+            'is_ad_free' => ['nullable', 'boolean'],
             'is_hidden' => ['nullable', 'boolean'],
             'stream_url' => ['nullable', 'string', 'max:500'],
             'embed_url' => ['nullable', 'string', 'max:500'],
@@ -439,7 +441,6 @@ class MovieController extends Controller
             'download_1080p' => ['nullable', 'string', 'max:500'],
             'telegram_url' => ['nullable', 'string', 'max:500'],
             'subtitle_url' => ['nullable', 'string', 'max:500'],
-            'is_ad_free' => ['nullable', 'boolean'],
         ]);
 
         if (array_key_exists('tags', $data)) {
