@@ -364,8 +364,38 @@ class MovieController extends Controller
         return response()->json([
             'data' => $query->limit(100)->get([
                 'id', 'title', 'type', 'genre', 'year', 'language',
-                'tags', 'watch_with_sub', 'is_hidden', 'image',
+                'tags', 'watch_with_sub', 'is_hidden', 'image', 'is_ad_free',
             ]),
+        ]);
+    }
+
+    public function apiAdFree(Request $request)
+    {
+        $movies = Movie::query()
+            ->withCount('episodes')
+            ->when(! $this->isAdmin($request), fn ($q) => $q->where('is_hidden', false))
+            ->where('is_ad_free', true)
+            ->latest('id')
+            ->limit(30)
+            ->get();
+
+        return response()->json([
+            'data' => $movies->map(fn (Movie $m) => [
+                'id' => $m->id,
+                'title' => $m->title,
+                'image' => $m->image,
+                'year' => $m->year,
+                'type' => $m->type,
+                'genre' => $m->genre,
+                'language' => $m->language,
+                'tags' => $m->tags,
+                'watch_with_sub' => (bool) $m->watch_with_sub,
+                'is_ad_free' => true,
+                'is_completed' => (bool) $m->is_completed,
+                'episodes_count' => (int) ($m->episodes_count ?? 0),
+                'trailer_embed_url' => $m->trailer_embed_url,
+                'trailer_url' => $m->trailer_url,
+            ])->values(),
         ]);
     }
 
@@ -388,6 +418,7 @@ class MovieController extends Controller
             'telegram_url' => $movie->telegram_url,
             'subtitle_url' => $movie->subtitle_url,
             'image' => $movie->image,
+            'is_ad_free' => (bool) $movie->is_ad_free,
         ]);
     }
 
@@ -408,6 +439,7 @@ class MovieController extends Controller
             'download_1080p' => ['nullable', 'string', 'max:500'],
             'telegram_url' => ['nullable', 'string', 'max:500'],
             'subtitle_url' => ['nullable', 'string', 'max:500'],
+            'is_ad_free' => ['nullable', 'boolean'],
         ]);
 
         if (array_key_exists('tags', $data)) {
