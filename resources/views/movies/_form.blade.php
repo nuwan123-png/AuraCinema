@@ -186,6 +186,7 @@
                class="h-4 w-4 accent-sky-500">
         <i class="fa-solid fa-bolt text-sky-400"></i> Ads Free (Ads නැතුව online බලන්න පුළුවන් ලැයිස්තුවට දමන්න)
     </label>
+    <p class="mt-1 text-[11px] text-sky-200/70">Use an R2 .mp4 made with <b>H.264 video + AAC audio</b> (run <code>tools/r2-ready.ps1</code> / <code>.sh</code> on the file first). H.265 / 10-bit files play sound only on most phones.</p>
 </div>
 
 {{-- Episodes --}}

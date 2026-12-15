@@ -1188,7 +1188,26 @@
                 }, { once: true });
 
                 video.addEventListener('canplay', hideNow, { once: true });
-                video.addEventListener('error', hideNow, { once: true });
+
+                // Sound but no picture (H.265 / 10-bit file), or the file cannot be read: tell the viewer.
+                const showUnsupported = (text) => {
+                    hideNow();
+                    if (container.querySelector('[data-r2-problem]')) return;
+                    const note = document.createElement('div');
+                    note.setAttribute('data-r2-problem', '');
+                    note.className = 'absolute inset-x-3 bottom-14 rounded-xl border border-amber-400/40 bg-black/85 p-3 text-center text-xs font-semibold text-amber-200';
+                    note.textContent = text;
+                    container.style.position = container.style.position || 'relative';
+                    container.appendChild(note);
+                };
+                video.addEventListener('loadeddata', () => {
+                    if (video.videoWidth === 0) {
+                        showUnsupported('This file has sound but its video format (H.265 / 10-bit) is not supported by this browser. Try another browser or device, or use the Telegram link.');
+                    }
+                }, { once: true });
+                video.addEventListener('error', () => {
+                    showUnsupported('This video could not be played. Please try again later or use another source.');
+                }, { once: true });
 
                 video.play().catch(() => {});
             }
