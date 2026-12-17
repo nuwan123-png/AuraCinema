@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
 // Admin routes FIRST so /movies/create is not swallowed by /movies/{movie}.
-Route::middleware(['throttle:60,1', 'admin'])->group(function () {
+Route::middleware(['throttle:60,1', 'admin', 'api.cache:private'])->group(function () {
     Route::get('/admin/stats', [StatsController::class, 'index'])->name('admin.stats');
     Route::get('/admin/incomplete', [MovieController::class, 'incomplete'])->name('movies.incomplete');
     Route::post('/movies/{movie}/toggle-hide', [MovieController::class, 'toggleHide'])->name('movies.toggleHide');
@@ -43,13 +43,13 @@ Route::middleware(['throttle:60,1', 'admin'])->group(function () {
     Route::post('/admin/payments/{payment}/reject', [SubscriptionPaymentController::class, 'reject'])->name('admin.payments.reject');
 });
 
-// Free vs Premium (public), Subscription Checkout & Receipt Upload
+// Free vs Premium (public), Subscription Checkout (10/min + max 10 active + never cached) & Receipt Upload
 Route::get('/plans', [\App\Http\Controllers\PlanController::class, 'index'])->name('plans');
 Route::match(['get', 'post'], '/plans/{plan:slug}/checkout', [SubscriptionPaymentController::class, 'checkout'])
-    ->middleware(['auth', 'throttle:payment-view'])
+    ->middleware(['auth', 'throttle:10,1', 'checkout.limit', 'api.cache:private'])
     ->name('plans.checkout');
 Route::post('/plans/{plan:slug}/submit-receipt', [SubscriptionPaymentController::class, 'submitReceipt'])
-    ->middleware(['auth', 'throttle:payments'])
+    ->middleware(['auth', 'throttle:payments', 'checkout.limit', 'api.cache:private'])
     ->name('plans.submit-receipt');
 
 // Legal & Policy Pages
@@ -60,14 +60,16 @@ Route::view('/contact', 'legal.policies')->name('legal.contact');
 
 // Download gate (sign-in required).
 Route::get('/movies/{movie}/download/{key}', [\App\Http\Controllers\DownloadController::class, 'web'])
-    ->middleware(['auth', 'throttle:downloads'])
+    ->middleware(['auth', 'throttle:downloads', 'api.cache:private'])
     ->where('key', '[A-Za-z0-9\-]+')
     ->name('movies.download');
 
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap']);
 Route::get('/robots.txt', [SeoController::class, 'robots']);
 
-Route::post('/admin/app-update/toggle', [\App\Http\Controllers\Api\AppUpdateController::class, 'toggleWeb'])->name('admin.app-update.toggle');
+Route::post('/admin/app-update/toggle', [\App\Http\Controllers\Api\AppUpdateController::class, 'toggleWeb'])
+    ->middleware('api.cache:private')
+    ->name('admin.app-update.toggle');
 
 // Public pages: counted by the visitor stats (see TrackVisit).
 Route::middleware('track')->group(function () {
@@ -77,12 +79,12 @@ Route::middleware('track')->group(function () {
     Route::resource('movies', MovieController::class)->only(['index', 'show']);
 });
 
-// Website User Login / Register / Profile
-Route::get('/user/auth', [WebUserAuthController::class, 'showAuthForm'])->name('user.auth');
-Route::post('/user/login', [WebUserAuthController::class, 'login'])->middleware('throttle:user-login')->name('user.login');
-Route::post('/user/register', [WebUserAuthController::class, 'register'])->middleware('throttle:user-register')->name('user.register');
+// Website User Login / Register / Profile (never cached)
+Route::get('/user/auth', [WebUserAuthController::class, 'showAuthForm'])->middleware('api.cache:private')->name('user.auth');
+Route::post('/user/login', [WebUserAuthController::class, 'login'])->middleware(['throttle:user-login', 'api.cache:private'])->name('user.login');
+Route::post('/user/register', [WebUserAuthController::class, 'register'])->middleware(['throttle:user-register', 'api.cache:private'])->name('user.register');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'api.cache:private'])->group(function () {
     Route::get('/user/profile', [WebUserAuthController::class, 'profile'])->name('user.profile');
     Route::post('/user/logout', [WebUserAuthController::class, 'logout'])->name('user.logout');
     Route::post('/user/watch-history', [WebWatchHistoryController::class, 'store'])->name('user.history.store');
@@ -94,43 +96,49 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::get('/search/live', [MovieController::class, 'liveSearch'])->middleware('throttle:60,1')->name('search.live');
-Route::post('/request', [RequestController::class, 'store'])->middleware('throttle:5,1')->name('request.store');
-Route::get('/api/v1/movies/{movie}', [MovieController::class, 'apiShow'])->middleware('throttle:60,1');
+Route::post('/request', [RequestController::class, 'store'])->middleware(['throttle:5,1', 'api.cache:private'])->name('request.store');
 
-// Public Incomplete / Upcoming Trailers endpoint for Mobile App
+// Public GET APIs -> Cloudflare Edge Cache + Browser Cache
+Route::get('/api/v1/movies/{movie}', [MovieController::class, 'apiShow'])
+    ->middleware(['throttle:60,1', 'api.cache:public']);
+
+// Public Incomplete / Upcoming Trailers endpoint for Mobile App (2-layer cached: Laravel + Cloudflare Edge)
 Route::get('/api/v1/incomplete', function () {
-    $items = Movie::query()
-        ->where('is_hidden', false)
-        ->withCount('episodes')
-        ->with('episodes:id,movie_id,number,subtitle_url')
-        ->latest('id')
-        ->take(60)
-        ->get()
-        ->filter(fn (Movie $m) => $m->isIncomplete())
-        ->take(20)
-        ->values()
-        ->map(fn (Movie $m) => [
-            'id' => $m->id,
-            'title' => $m->title,
-            'image' => $m->image,
-            'year' => $m->year,
-            'type' => $m->type,
-            'genre' => $m->genre,
-            'language' => $m->language,
-            'tags' => $m->tags,
-            'watch_with_sub' => (bool) $m->watch_with_sub,
-            'is_incomplete' => true,
-            'episodes_count' => (int) ($m->episodes_count ?? 0),
-            'trailer_embed_url' => $m->trailer_embed_url,
-            'trailer_url' => $m->trailer_url,
-        ]);
+    $items = Cache::remember('api:v1:incomplete', 300, function () {
+        return Movie::query()
+            ->where('is_hidden', false)
+            ->withCount('episodes')
+            ->with('episodes:id,movie_id,number,subtitle_url')
+            ->latest('id')
+            ->take(60)
+            ->get()
+            ->filter(fn (Movie $m) => $m->isIncomplete())
+            ->take(20)
+            ->values()
+            ->map(fn (Movie $m) => [
+                'id' => $m->id,
+                'title' => $m->title,
+                'image' => $m->image,
+                'year' => $m->year,
+                'type' => $m->type,
+                'genre' => $m->genre,
+                'language' => $m->language,
+                'tags' => $m->tags,
+                'watch_with_sub' => (bool) $m->watch_with_sub,
+                'is_incomplete' => true,
+                'episodes_count' => (int) ($m->episodes_count ?? 0),
+                'trailer_embed_url' => $m->trailer_embed_url,
+                'trailer_url' => $m->trailer_url,
+            ])
+            ->all();
+    });
 
     return response()->json(['data' => $items]);
-})->middleware('throttle:60,1');
+})->middleware(['throttle:60,1', 'api.cache:public']);
 
-// Flutter Admin API endpoints in web.php
+// Flutter Admin API endpoints in web.php (never cached)
 Route::prefix('api/v1')
-    ->middleware('throttle:60,1')
+    ->middleware(['throttle:60,1', 'api.cache:private'])
     ->withoutMiddleware([
         \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
         \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
@@ -179,9 +187,12 @@ Route::prefix('api/v1')
         };
 
         $clearDotnetCache = function (): void {
+            Cache::forget('api:v1:incomplete');
+            Cache::forget('api:v1:ad_free');
+
             $configured = rtrim((string) config('auracinema.dotnet_api_url', env('DOTNET_API_URL', '')), '/');
-            $adminSecret = (string) config('auracinema.admin_secret', env('ADMIN_SECRET', 'AuraCinema_Admin_Master_999'));
-            $apiKey = (string) config('auracinema.dotnet_api_key', env('DOTNET_API_KEY', 'AuraCinema_Secret_Key_2026'));
+            $adminSecret = (string) config('auracinema.admin_secret', env('ADMIN_SECRET', ''));
+            $apiKey = (string) config('auracinema.dotnet_api_key', env('DOTNET_API_KEY', ''));
 
             $headers = [
                 'X-Api-Key' => $apiKey,

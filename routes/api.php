@@ -2,22 +2,27 @@
 
 use App\Http\Controllers\Api\UserAuthController;
 use App\Http\Controllers\Api\UserProfileController;
-use App\Http\Controllers\Api\WatchlistController;
 use App\Http\Controllers\Api\WatchHistoryController;
+use App\Http\Controllers\Api\WatchlistController;
 use App\Http\Controllers\MovieController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    // User Account Auth
-    Route::post('/user/register', [UserAuthController::class, 'register'])->middleware('throttle:user-register');
-    Route::post('/user/login', [UserAuthController::class, 'login'])->middleware('throttle:user-login');
-    Route::get('/app-update-status', [\App\Http\Controllers\Api\AppUpdateController::class, 'status']);
-    Route::get('/app-config', [\App\Http\Controllers\Api\AppConfigController::class, 'show'])->middleware('throttle:60,1');
+    // User Account Auth (never cached)
+    Route::post('/user/register', [UserAuthController::class, 'register'])->middleware(['throttle:user-register', 'api.cache:private']);
+    Route::post('/user/login', [UserAuthController::class, 'login'])->middleware(['throttle:user-login', 'api.cache:private']);
 
-    // Public Ads Free movies list for the mobile app
-    Route::get('/ad-free', [MovieController::class, 'apiAdFree'])->middleware('throttle:60,1');
+    // App update status (never cached so admin toggles take effect immediately)
+    Route::get('/app-update-status', [\App\Http\Controllers\Api\AppUpdateController::class, 'status'])->middleware('api.cache:private');
 
-    Route::middleware('auth:sanctum')->group(function () {
+    // Public app config (short 60s edge cache)
+    Route::get('/app-config', [\App\Http\Controllers\Api\AppConfigController::class, 'show'])->middleware(['throttle:60,1', 'api.cache:short']);
+
+    // Public Ads Free movies list for the mobile app (Cloudflare Edge + Browser cached)
+    Route::get('/ad-free', [MovieController::class, 'apiAdFree'])->middleware(['throttle:60,1', 'api.cache:public']);
+
+    // Authenticated user routes (strictly private / never cached)
+    Route::middleware(['auth:sanctum', 'api.cache:private'])->group(function () {
         Route::post('/user/logout', [UserAuthController::class, 'logout']);
 
         // Plan + the download gate (the app never gets a raw download link from the movie API).
