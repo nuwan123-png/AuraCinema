@@ -15,7 +15,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/app-config', [\App\Http\Controllers\Api\AppConfigController::class, 'show'])->middleware('throttle:60,1');
 
     // Public Ads Free movies list for the mobile app
-    Route::get('/ad-free', [MovieController::class, 'apiAdFree']);
+    Route::get('/ad-free', [MovieController::class, 'apiAdFree'])->middleware('throttle:60,1');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/user/logout', [UserAuthController::class, 'logout']);

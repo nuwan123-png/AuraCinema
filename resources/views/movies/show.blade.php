@@ -7,7 +7,7 @@
     @section('og_image', rtrim((string) config('auracinema.site_url'), '/').'/storage/'.$movie->image)
 @endif
 @push('jsonld')
-    <script type="application/ld+json">{!! $movie->json_ld !!}</script>
+    <script type="application/ld+json">{!! str_replace(['<', '>', '&'], ['\u003C', '\u003E', '\u0026'], (string) $movie->json_ld) !!}</script>
 @endpush
 
 @php

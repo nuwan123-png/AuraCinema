@@ -5,7 +5,7 @@
 {{-- Tells Google the official site name, so results show "AuraCinema" instead of the web address. --}}
 @push('jsonld')
     <script type="application/ld+json">{!! json_encode([
-        '@context' => 'https://schema.org',
+        '@'.'context' => 'https://schema.org',
         '@type' => 'WebSite',
         'name' => 'AuraCinema',
         'alternateName' => ['Aura Cinema'],
@@ -14,6 +14,8 @@
 @endpush
 
 @section('content')
+<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-6">
+<div class="min-w-0">
 
 {{-- Animated hero carousel: up to 5 latest titles with a poster. Behaviour lives in resources/js/app.js. --}}
 @if($heroes->isNotEmpty())
@@ -122,12 +124,14 @@
     </div>
 @endif
 
+@unless(config('auracinema.premium.ad_free') && auth()->check() && auth()->user()->isPremium())
 <!-- BEGIN AADS AD UNIT 2463381 -->
 <div id="frame" style="width: 100%;margin: auto;position: relative; z-index: 99998;">
     <iframe data-aa='2463381' src='//acceptable.a-ads.com/2463381/?size=Adaptive'
             style='border:0; padding:0; width:70%; height:auto; overflow:hidden;display: block;margin: auto'></iframe>
 </div>
 <!-- END AADS AD UNIT 2463381 -->
+@endunless
 
 {{-- $withTrailers variable now holds incomplete movies (Watch the trailers section) --}}
 @if($withTrailers->isNotEmpty())
@@ -152,4 +156,7 @@
     <p class="py-16 text-center text-sm text-slate-400">No movies yet.</p>
 @endif
 
+</div>
+<div class="mt-10 lg:mt-0">@include('movies._filter_sidebar')</div>
+</div>
 @endsection

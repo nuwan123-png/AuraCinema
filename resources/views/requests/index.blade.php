@@ -9,7 +9,10 @@
     @forelse($requests as $item)
         <div class="mb-2 flex items-start justify-between gap-4 rounded-md border border-white/10 bg-zinc-900/60 p-3">
             <div class="min-w-0">
-                <p class="font-semibold text-white">{{ $item->title }}</p>
+                <p class="font-semibold text-white">
+                    @if($item->is_priority)<span class="mr-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase text-black"><i class="fa-solid fa-crown"></i> Premium</span>@endif
+                    {{ $item->title }}
+                </p>
                 @if($item->note)
                     <p class="mt-1 whitespace-pre-line text-sm text-slate-400">{{ $item->note }}</p>
                 @endif

@@ -41,7 +41,7 @@
                                         <p class="text-xs text-slate-400">{{ $payment->user?->email }}</p>
                                     </div>
                                     <span class="rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-extrabold text-amber-300">
-                                        Rs. {{ number_format($payment->amount, 2) }}
+                                        {{ $payment->formattedAmount() }}
                                     </span>
                                 </div>
 
@@ -109,7 +109,7 @@
                                     <div class="text-[11px] text-slate-400">{{ $item->user?->email }}</div>
                                 </td>
                                 <td class="px-4 py-3">{{ $item->plan?->name }}</td>
-                                <td class="px-4 py-3 font-semibold">Rs. {{ number_format($item->amount, 2) }}</td>
+                                <td class="px-4 py-3 font-semibold">{{ $item->formattedAmount() }}</td>
                                 <td class="px-4 py-3">
                                     @if($item->status === 'paid')
                                         <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-bold text-emerald-300">Approved</span>

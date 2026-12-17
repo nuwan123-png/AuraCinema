@@ -16,7 +16,7 @@
                 </div>
                 <div class="text-right">
                     <span class="text-xs text-slate-400">Amount to Pay</span>
-                    <p class="text-2xl font-extrabold text-emerald-400">Rs. {{ number_format($plan->price, 2) }}</p>
+                    <p class="text-2xl font-extrabold text-emerald-400">{{ $plan->formattedPrice() }}</p>
                 </div>
             </div>
 

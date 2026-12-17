@@ -8,7 +8,7 @@
         $free = $plans['free'];
         $premium = $plans['premium'];
         $freeLimitText = $free['download_limit'].' movie'.($free['download_limit'] === 1 ? '' : 's').($free['download_period'] === 'lifetime' ? '' : ' every month');
-        $yearlySaving = max(0, ($premium['price_monthly_lkr'] * 12) - $premium['price_yearly_lkr']);
+        $yearlySaving = max(0, ($premium['price_monthly_cents'] * 12) - $premium['price_yearly_cents']);
 
         $planExpiryCarbon = ($user && ($user->premium_until ?? $user->premium_expires_at))
             ? \Illuminate\Support\Carbon::parse($user->premium_until ?? $user->premium_expires_at)
@@ -113,11 +113,13 @@
                     {{ $isUserPremium ? 'Active' : 'Best value' }}
                 </span>
                 <h2 class="text-lg font-extrabold"><i class="fa-solid fa-crown mr-1 text-amber-300"></i> {{ $premium['name'] }}</h2>
-                <p class="mt-1 text-3xl font-extrabold">Rs. {{ number_format($premium['price_monthly_lkr']) }}<span class="text-sm font-semibold text-slate-400"> / month</span></p>
-                <p class="text-xs text-slate-400">or Rs. {{ number_format($premium['price_yearly_lkr']) }} / year @if($yearlySaving > 0) &middot; save Rs. {{ number_format($yearlySaving) }}@endif</p>
+                <p class="mt-1 text-3xl font-extrabold">{{ \App\Support\Money::format($premium['price_monthly_cents']) }}<span class="text-sm font-semibold text-slate-400"> / month</span></p>
+                <p class="text-xs text-slate-400">or {{ \App\Support\Money::format($premium['price_yearly_cents']) }} / year @if($yearlySaving > 0) &middot; save {{ \App\Support\Money::format($yearlySaving) }}@endif</p>
                 <ul class="mt-5 space-y-2 text-sm text-slate-200">
                     <li><i class="fa-solid fa-check mr-2 text-emerald-400"></i> Everything in Free</li>
-                    <li><i class="fa-solid fa-check mr-2 text-emerald-400"></i> <b>Unlimited downloads</b> (all qualities, all episodes)</li>
+                    @foreach($premium['features'] ?? [] as $feature)
+                        <li><i class="fa-solid fa-check mr-2 text-emerald-400"></i> {{ $feature }}</li>
+                    @endforeach
                     <li><i class="fa-solid fa-check mr-2 text-emerald-400"></i> Instant activation after receipt approval</li>
                 </ul>
 
@@ -129,9 +131,9 @@
                             <button type="submit" class="btn-aura w-full cursor-pointer text-center">
                                 <i class="fa-solid fa-bolt mr-1"></i>
                                 @if($isUserPremium && ! $isYearlyPackage)
-                                    Current: Monthly &middot; Renew Rs. {{ number_format($premium['price_monthly_lkr']) }}
+                                    Current: Monthly &middot; Renew {{ \App\Support\Money::format($premium['price_monthly_cents']) }}
                                 @else
-                                    Pay Monthly &middot; Rs. {{ number_format($premium['price_monthly_lkr']) }}
+                                    Pay Monthly &middot; {{ \App\Support\Money::format($premium['price_monthly_cents']) }}
                                 @endif
                             </button>
                         </form>
@@ -141,18 +143,18 @@
                             <button type="submit" class="btn-ghost w-full cursor-pointer border-amber-400/40 text-center hover:border-amber-400">
                                 <i class="fa-solid fa-crown mr-1 text-amber-300"></i>
                                 @if($isUserPremium && $isYearlyPackage)
-                                    Current: Yearly &middot; Renew Rs. {{ number_format($premium['price_yearly_lkr']) }}
+                                    Current: Yearly &middot; Renew {{ \App\Support\Money::format($premium['price_yearly_cents']) }}
                                 @else
-                                    Pay Annual (Yearly) &middot; Rs. {{ number_format($premium['price_yearly_lkr']) }}
+                                    Pay Annual (Yearly) &middot; {{ \App\Support\Money::format($premium['price_yearly_cents']) }}
                                 @endif
                             </button>
                         </form>
                     @else
                         <a href="{{ route('user.auth') }}" class="btn-aura block w-full text-center">
-                            <i class="fa-solid fa-right-to-bracket mr-1"></i> Sign in to Buy Monthly (Rs. {{ number_format($premium['price_monthly_lkr']) }})
+                            <i class="fa-solid fa-right-to-bracket mr-1"></i> Sign in to Buy Monthly ({{ \App\Support\Money::format($premium['price_monthly_cents']) }})
                         </a>
                         <a href="{{ route('user.auth') }}" class="btn-ghost block w-full text-center">
-                            <i class="fa-solid fa-crown mr-1 text-amber-300"></i> Sign in to Buy Annual (Rs. {{ number_format($premium['price_yearly_lkr']) }})
+                            <i class="fa-solid fa-crown mr-1 text-amber-300"></i> Sign in to Buy Annual ({{ \App\Support\Money::format($premium['price_yearly_cents']) }})
                         </a>
                     @endauth
                 </div>

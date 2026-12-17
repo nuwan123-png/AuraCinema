@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Plan;
 use App\Services\DownloadQuota;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
@@ -17,18 +18,18 @@ class PlanController extends Controller
         $free = config('auracinema.plans.free');
         $premium = config('auracinema.plans.premium');
 
-        $monthlyPrice = (int) $premium['price_monthly_lkr'];
-        $yearlyPrice = (int) $premium['price_yearly_lkr'];
+        $monthlyPrice = (int) $premium['price_monthly_cents'];
+        $yearlyPrice = (int) $premium['price_yearly_cents'];
 
         if (Schema::hasTable('plans')) {
             $dbMonthly = Plan::where('slug', 'monthly')->where('is_active', true)->first();
             $dbAnnual = Plan::where('slug', 'annual')->where('is_active', true)->first();
 
             if ($dbMonthly) {
-                $monthlyPrice = (int) round((float) $dbMonthly->price);
+                $monthlyPrice = (int) $dbMonthly->price_cents;
             }
             if ($dbAnnual) {
-                $yearlyPrice = (int) round((float) $dbAnnual->price);
+                $yearlyPrice = (int) $dbAnnual->price_cents;
             }
         }
 
@@ -36,16 +37,33 @@ class PlanController extends Controller
             'free' => [
                 'name' => $free['name'],
                 'price_lkr' => 0,
+                'price_cents' => 0,
                 'download_limit' => (int) $free['download_limit'],
                 'download_period' => $free['download_period'],
             ],
             'premium' => [
                 'name' => $premium['name'],
-                'price_monthly_lkr' => $monthlyPrice,
-                'price_yearly_lkr' => $yearlyPrice,
+                // Money is in cents (1 rupee = 100 cents). price_*_lkr stays for app builds that were released before cents.
+                'currency' => 'LKR',
+                'price_monthly_cents' => $monthlyPrice,
+                'price_yearly_cents' => $yearlyPrice,
+                'price_monthly_lkr' => Money::wholeUnits($monthlyPrice),
+                'price_yearly_lkr' => Money::wholeUnits($yearlyPrice),
                 'download_limit' => null, // unlimited
+                'features' => $this->premiumFeatures(),
             ],
         ];
+    }
+
+    /** What Premium includes, shown on the website and in the app. Keep this list in step with the code that enforces it. */
+    public static function premiumFeatures(): array
+    {
+        return array_values(array_filter([
+            'Unlimited downloads (all qualities, all episodes)',
+            config('auracinema.premium.ad_free') ? 'Ad-free browsing on the website and app' : null,
+            config('auracinema.premium.priority_requests') ? 'Priority movie requests (answered first)' : null,
+            'Premium crown badge on your profile',
+        ]));
     }
 
     private function whatsappUrl(?string $email, string $plan): string

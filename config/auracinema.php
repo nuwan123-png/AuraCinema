@@ -39,9 +39,15 @@ return [
         ],
         'premium' => [
             'name' => 'Premium',
-            'price_monthly_lkr' => (int) env('PREMIUM_PRICE_MONTHLY_LKR', 500),
-            'price_yearly_lkr' => (int) env('PREMIUM_PRICE_YEARLY_LKR', 4500),
+            'price_monthly_cents' => (int) env('PREMIUM_PRICE_MONTHLY_CENTS', 50000),
+            'price_yearly_cents' => (int) env('PREMIUM_PRICE_YEARLY_CENTS', 450000),
         ],
+    ],
+
+    // Extra Premium perks. Set to false in .env to switch one off (the plans page updates by itself).
+    'premium' => [
+        'ad_free' => (bool) env('PREMIUM_AD_FREE', true),                 // hides the banner ad for Premium members
+        'priority_requests' => (bool) env('PREMIUM_PRIORITY_REQUESTS', true), // their movie requests are listed first for the admin
     ],
 
     // Burst protection for the download gate (premium too): downloads started per minute, per account.

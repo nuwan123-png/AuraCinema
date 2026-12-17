@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminBasicAuth;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrackVisit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'payments/*',
         ]);
         $middleware->trustProxies(at: '*');
+
+        // Safe security headers on every response; /api/* gets a general rate limit (see AppServiceProvider).
+        $middleware->append(SecurityHeaders::class);
+        $middleware->throttleApi('api');
 
         // This site has no route named "login": logged-out visitors go to the user sign-in page.
         $middleware->redirectGuestsTo(fn (Request $request) => route('user.auth'));

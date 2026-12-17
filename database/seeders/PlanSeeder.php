@@ -13,7 +13,7 @@ class PlanSeeder extends Seeder
             ['slug' => 'monthly'],
             [
                 'name' => 'Premium Monthly',
-                'price' => 250.00,
+                'price_cents' => 25000,
                 'duration_days' => 30,
                 'is_active' => true,
                 'features' => [
@@ -29,7 +29,7 @@ class PlanSeeder extends Seeder
             ['slug' => 'annual'],
             [
                 'name' => 'Premium Annual',
-                'price' => 500.00,
+                'price_cents' => 50000,
                 'duration_days' => 365,
                 'is_active' => true,
                 'features' => [

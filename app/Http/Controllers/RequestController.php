@@ -27,7 +27,15 @@ class RequestController extends Controller
             return back()->withInput()->withErrors(['title' => 'Requests are full right now. Please try again later.']);
         }
 
-        MovieRequest::create(['title' => $data['title'], 'note' => $data['note'] ?? null]);
+        $user = $request->user();
+        $priority = (bool) config('auracinema.premium.priority_requests') && $user && $user->isPremium();
+
+        MovieRequest::create([
+            'title' => strip_tags($data['title']),
+            'note' => isset($data['note']) ? strip_tags($data['note']) : null,
+            'is_priority' => $priority,
+            'user_id' => $user?->id,
+        ]);
 
         return redirect()->route('home')->with('success', 'Thanks! Your request was received.');
     }
@@ -35,7 +43,7 @@ class RequestController extends Controller
     /** Admin only: see what people asked for. */
     public function index()
     {
-        return view('requests.index', ['requests' => MovieRequest::latest()->limit(200)->get()]);
+        return view('requests.index', ['requests' => MovieRequest::orderByDesc('is_priority')->latest()->limit(200)->get()]);
     }
 
     public function destroy(MovieRequest $movieRequest)

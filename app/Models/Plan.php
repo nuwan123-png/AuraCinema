@@ -10,7 +10,7 @@ class Plan extends Model
     protected $fillable = [
         'name',
         'slug',
-        'price',
+        'price_cents',
         'duration_days',
         'is_active',
         'features',
@@ -19,11 +19,22 @@ class Plan extends Model
     protected function casts(): array
     {
         return [
-            'price' => 'decimal:2',
+            'price_cents' => 'integer',
             'duration_days' => 'integer',
             'is_active' => 'boolean',
             'features' => 'array',
         ];
+    }
+
+    /** Price in rupees (cents / 100) for display code that wants a number. */
+    public function getPriceAttribute(): float
+    {
+        return \App\Support\Money::fromCents((int) $this->price_cents);
+    }
+
+    public function formattedPrice(): string
+    {
+        return \App\Support\Money::format((int) $this->price_cents);
     }
 
     public function payments(): HasMany

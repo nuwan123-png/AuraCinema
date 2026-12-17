@@ -46,10 +46,10 @@ Route::middleware(['throttle:60,1', 'admin'])->group(function () {
 // Free vs Premium (public), Subscription Checkout & Receipt Upload
 Route::get('/plans', [\App\Http\Controllers\PlanController::class, 'index'])->name('plans');
 Route::match(['get', 'post'], '/plans/{plan:slug}/checkout', [SubscriptionPaymentController::class, 'checkout'])
-    ->middleware('auth')
+    ->middleware(['auth', 'throttle:payment-view'])
     ->name('plans.checkout');
 Route::post('/plans/{plan:slug}/submit-receipt', [SubscriptionPaymentController::class, 'submitReceipt'])
-    ->middleware('auth')
+    ->middleware(['auth', 'throttle:payments'])
     ->name('plans.submit-receipt');
 
 // Legal & Policy Pages
@@ -163,7 +163,7 @@ Route::prefix('api/v1')
                     'name' => $adminUser,
                 ],
             ]);
-        });
+        })->middleware('throttle:admin-login');
 
         $checkAdminToken = function (Request $request): bool {
             $header = (string) $request->header('Authorization', '');

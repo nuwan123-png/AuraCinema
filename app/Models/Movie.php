@@ -47,6 +47,14 @@ class Movie extends Model
         'is_ad_free' => 'boolean',
     ];
 
+    /** Keep the right-hand Genres / Year / Languages counts fresh when titles change. */
+    protected static function booted(): void
+    {
+        $forget = fn () => \Illuminate\Support\Facades\Cache::forget(\App\Support\FilterSidebar::CACHE_KEY);
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     /** Episodes of a series, in order (episode 1 first). */
     public function episodes(): HasMany
     {

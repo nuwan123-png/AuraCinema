@@ -80,6 +80,35 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(60)->by('dl-ip|'.$request->ip())->response($tooManyDownloads),
         ]);
 
+        // Payments: a person can only send a few receipts per hour (stops spam and double-submits).
+        $tooManyPayments = function (Request $request, array $headers) {
+            $message = 'Too many payment attempts. Please wait a while and try again, or contact support.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 429, $headers)
+                : response($message, 429, $headers);
+        };
+
+        RateLimiter::for('payments', fn (Request $request) => [
+            Limit::perHour(6)->by('pay-user|'.($request->user()?->id ?? $request->ip()))->response($tooManyPayments),
+            Limit::perHour(20)->by('pay-ip|'.$request->ip())->response($tooManyPayments),
+        ]);
+
+        RateLimiter::for('payment-view', fn (Request $request) => [
+            Limit::perMinute(30)->by('payv-user|'.($request->user()?->id ?? $request->ip()))->response($tooManyPayments),
+        ]);
+
+        // Mobile admin login (Flutter): slow down password guessing per IP.
+        RateLimiter::for('admin-login', fn (Request $request) => [
+            Limit::perMinute(5)->by('admin-login-ip|'.$request->ip()),
+            Limit::perHour(30)->by('admin-login-ip-h|'.$request->ip()),
+        ]);
+
+        // Every /api/* request (on top of the specific limiters above).
+        RateLimiter::for('api', fn (Request $request) => [
+            Limit::perMinute(120)->by('api|'.($request->user()?->id ?? $request->ip())),
+        ]);
+
         RateLimiter::for('user-register', fn (Request $request) => [
             Limit::perMinute(5)->by('register-ip|'.$request->ip())->response($tooMany),
         ]);

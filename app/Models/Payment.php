@@ -11,7 +11,7 @@ class Payment extends Model
         'user_id',
         'plan_id',
         'gateway',
-        'amount',
+        'amount_cents',
         'currency',
         'status',
         'transaction_id',
@@ -24,11 +24,16 @@ class Payment extends Model
     protected function casts(): array
     {
         return [
-            'amount' => 'decimal:2',
+            'amount_cents' => 'integer',
             'paid_at' => 'datetime',
             'expires_at' => 'datetime',
             'meta' => 'array',
         ];
+    }
+
+    public function formattedAmount(): string
+    {
+        return \App\Support\Money::format((int) $this->amount_cents, (string) ($this->currency ?: 'LKR'));
     }
 
     public function user(): BelongsTo

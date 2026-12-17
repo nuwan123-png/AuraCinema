@@ -5,6 +5,8 @@
 @section('robots', 'noindex,follow')
 
 @section('content')
+<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-6">
+<div class="min-w-0">
     <h1 class="section-title mb-4 !text-xl sm:!text-2xl">{{ $heading }}</h1>
 
     {{-- Narrow the current list by language (keeps the other filters), or clear the filters. --}}
@@ -20,7 +22,7 @@
     </div>
 
     @if($results->count())
-        <div data-reveal-stagger class="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
+        <div data-reveal-stagger class="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-5">
             @foreach($results as $movie)
                 @include('movies._card', ['movie' => $movie, 'class' => 'w-full'])
             @endforeach
@@ -31,4 +33,7 @@
     @else
         <p class="rounded-xl border border-white/10 bg-white/[0.03] py-16 text-center text-sm text-slate-400">No titles found here yet.</p>
     @endif
+</div>
+<div class="mt-10 lg:mt-0">@include('movies._filter_sidebar')</div>
+</div>
 @endsection
